@@ -977,11 +977,11 @@ SELECT
     r.room_number,
     r.floor_number,
     s.full_name AS doctor_name,
-    COALESCE(a.program_type, ap.service_type) AS program_type,
-    a.daily_price,
+    COALESCE(a.program_type, (SELECT ii.service_name FROM invoice_items ii WHERE ii.invoice_id = inv.id LIMIT 1), ap.service_type) AS program_type,
+    COALESCE(a.daily_price, (SELECT ii.unit_price FROM invoice_items ii WHERE ii.invoice_id = inv.id LIMIT 1)) AS daily_price,
     COALESCE(a.start_date, ap.appointment_date) AS start_date,
-    COALESCE(a.actual_end_date, a.planned_end_date) AS end_date,
-    a.total_days,
+    COALESCE(a.actual_end_date, a.planned_end_date, (SELECT DATE_ADD(ap.appointment_date, INTERVAL CAST(ii.quantity AS SIGNED) DAY) FROM invoice_items ii WHERE ii.invoice_id = inv.id LIMIT 1)) AS end_date,
+    COALESCE(a.total_days, (SELECT CAST(ii.quantity AS SIGNED) FROM invoice_items ii WHERE ii.invoice_id = inv.id LIMIT 1)) AS total_days,
     inv.total_billed,
     inv.discount_amount,
     inv.net_amount,
@@ -1045,9 +1045,9 @@ def ensure_invoice_visit_link(conn):
         """)
         row = cur.fetchone()
         definition = str((row['VIEW_DEFINITION'] if hasattr(row, 'keys') else row[0]) if row else '')
-        if 'appointment_id' not in definition:
+        if 'appointment_id' not in definition or 'invoice_items' not in definition:
             cur.execute(FINANCIAL_LEDGER_VIEW_SQL)
-            print("[✓] v_financial_ledger now lists visit invoices.")
+            print("[✓] v_financial_ledger now lists visit invoices and items.")
         conn.commit()
         _invoice_visit_link_checked = True
     except Exception as e:

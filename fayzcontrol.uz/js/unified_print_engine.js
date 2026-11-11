@@ -362,14 +362,52 @@ window.FMH_Print = (function() {
     const tick = on => (isFilled ? (on ? '\u2611' : '\u2610')
                                  : '<span class="fmh-box-sq"></span>');
 
-    const days = Number(d.days) || 0;
-    const rate = Number(d.daily_rate) || 0;
-    const gross = days * rate;
+    const srvType = d.service_type || 'inpatient';
+    const isOutpatient = srvType === 'outpatient';
+    const isConsultation = srvType === 'consultation';
+    const days = isConsultation ? 1 : (Number(d.days) || 0);
+    const rate = Number(d.daily_rate || d.rate) || 0;
+    const gross = isConsultation ? rate : (days * rate);
     const discountPct = Number(d.discount_percent) || 0;
     const discountAmount = gross * (discountPct / 100);
     const net = gross - discountAmount;
     const advance = Number(d.advance) || 0;
     const balance = Math.max(0, net - advance);
+
+    const rateBandName = isOutpatient ? 'Ambulator kurs narxi' : (isConsultation ? 'Konsultatsiya to\u2018lovi' : 'Kunlik tarif');
+    const miqdorLabel = isConsultation ? '1 martalik' : `${days} kun`;
+    const rateDisplay = isConsultation ? formatUZS(rate) : `${formatUZS(rate)}/kun`;
+
+    // Bed & Room text
+    let bedDisplay = d.bed_id || '';
+    if (!bedDisplay && isFilled) {
+      if (isOutpatient) bedDisplay = 'Qatnov (Ambulator muolaja xonasi)';
+      else if (isConsultation) bedDisplay = 'Konsultatsiya kabineti';
+    }
+
+    // Program & Tariff label
+    let progLabel = d.program_label || d.program || '';
+    if (!progLabel && isFilled) {
+      if (isOutpatient) progLabel = `Ambulator muolaja kursi (${days} kun)`;
+      else if (isConsultation) progLabel = 'Shifokor konsultatsiyasi';
+      else progLabel = 'Standart statsionar';
+    }
+
+    // Patient Name & Phone fallbacks
+    const pName = d.patient_name || d.name || (d.is_anonymous ? 'ANONIM BEMOR' : '');
+    const pPhone = d.patient_phone || d.phone || '';
+    const pBirth = d.birth_date || '';
+    const pStart = d.start_date || d.startDate || '';
+    let pEnd = d.end_date || d.endDate || '';
+    if (!pEnd && pStart && days > 0 && isFilled) {
+      try {
+        const dObj = new Date(pStart);
+        if (!isNaN(dObj.getTime())) {
+          dObj.setDate(dObj.getDate() + (isConsultation ? 0 : days));
+          pEnd = formatDate(dObj.toISOString().slice(0, 10));
+        }
+      } catch (e) { pEnd = ''; }
+    }
 
     const moneyBlock = !isFilled ? '' : `
       <div class="fmh-section-title"><i class="fas fa-calculator"></i> 3. To\u2018lov Hisob-Kitobi</div>
@@ -383,9 +421,9 @@ window.FMH_Print = (function() {
         </thead>
         <tbody>
           <tr>
-            <td>Kunlik tarif</td>
-            <td class="text-center font-mono">${days} kun</td>
-            <td class="text-right font-mono">${formatUZS(rate)}</td>
+            <td>${rateBandName}</td>
+            <td class="text-center font-mono">${miqdorLabel}</td>
+            <td class="text-right font-mono">${rateDisplay}</td>
           </tr>
           <tr>
             <td>Jami (brutto)</td>
@@ -404,7 +442,7 @@ window.FMH_Print = (function() {
           </tr>
           <tr>
             <td>Avans to\u2018lov (qabul qilindi)</td>
-            <td class="text-center">${esc(d.pay_method_label || '')}</td>
+            <td class="text-center">${esc(d.pay_method_label || 'Naqd pul')}</td>
             <td class="text-right font-mono" style="color:#059669;">${formatUZS(advance)}</td>
           </tr>
         </tbody>
@@ -423,15 +461,15 @@ window.FMH_Print = (function() {
       <div class="fmh-meta-grid fmh-meta-grid-2">
         <div class="fmh-meta-item">
           <span class="lbl">F.I.Sh. (Familiya Ism Sharif):</span>
-          ${fill(d.patient_name)}
+          ${fill(pName)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Tug'ilgan Sana / Yil:</span>
-          ${fill(d.birth_date)}
+          ${fill(pBirth)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Telefon Raqami:</span>
-          ${fill(d.patient_phone)}
+          ${fill(pPhone)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Anonim Rejim:</span>
@@ -450,29 +488,29 @@ window.FMH_Print = (function() {
       <div class="fmh-meta-grid fmh-meta-grid-4">
         <div class="fmh-meta-item">
           <span class="lbl">Dastur / Tarif:</span>
-          ${fill(d.program_label)}
+          ${fill(progLabel)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Kelish Sanasi:</span>
-          ${fill(d.start_date)}
+          ${fill(pStart)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Ketish Sanasi (Reja):</span>
-          ${fill(d.end_date)}
+          ${fill(pEnd)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Qanday Topdi (Manba):</span>
-          ${fill(d.referral_label)}
+          ${fill(d.referral_label || d.referral_source)}
         </div>
       </div>
       <div class="fmh-meta-grid fmh-meta-grid-4">
         <div class="fmh-meta-item">
           <span class="lbl">Xizmat Turi:</span>
-          <span class="val">${tick(d.service_type === 'inpatient')} Statsionar ${tick(d.service_type === 'outpatient')} Ambulator</span>
+          <span class="val">${tick(srvType === 'inpatient')} Statsionar &nbsp;&nbsp; ${tick(isOutpatient)} Ambulator &nbsp;&nbsp; ${tick(isConsultation)} Konsultatsiya</span>
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Karavot / Palata:</span>
-          ${fill(d.bed_id)}
+          ${fill(bedDisplay)}
         </div>
         <div class="fmh-meta-item">
           <span class="lbl">Mas'ul Shifokor:</span>

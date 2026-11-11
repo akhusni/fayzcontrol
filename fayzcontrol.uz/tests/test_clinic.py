@@ -5367,6 +5367,18 @@ class AccountingMoney(ApiTest):
         self.assertEqual(float(items[0]['unit_price']), self._listed('ambulator_2'))
         self.assertEqual(items[0]['item_type'], 'procedure')
 
+    def test_outpatient_visit_records_advance_payment(self):
+        st, body = self._visit(service_type='outpatient', program_type='ambulator_1', days=5,
+                               patient_phone='+998900000499', time='11:20',
+                               advance_amount=500000, advance_method='cash')
+        self.assertEqual(st, 201, body)
+        self.assertTrue(body.get('advance_payment_id'), body)
+        inv = self._rows("SELECT total_paid, balance_due FROM invoices WHERE id = ?", (body['invoice_id'],))[0]
+        self.assertEqual(float(inv['total_paid']), 500000.0)
+        pay = self._rows("SELECT amount, payment_method FROM payments WHERE id = ?", (body['advance_payment_id'],))[0]
+        self.assertEqual(float(pay['amount']), 500000.0)
+        self.assertEqual(pay['payment_method'], 'cash')
+
     def test_nothing_is_billed_or_booked_without_a_length_or_a_price(self):
         cases = [
             ({'service_type': 'outpatient', 'program_type': 'ambulator_1'}, 'days'),

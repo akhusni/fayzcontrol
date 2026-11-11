@@ -659,8 +659,10 @@ def generate_round_pdf(day):
     story.append(Spacer(1, 10))
 
     for p in round_data['patients']:
+        _rm = str(p['room_number'])
+        _rm_label = f"({_x(_rm)}-xona)" if _rm.isdigit() else f"({_x(_rm)})"
         block = [Paragraph(
-            f"{_x(p['bed_code'])} &nbsp; ({_x(p['room_number'])}-xona) &nbsp;&nbsp; "
+            f"{_x(p['bed_code'])} &nbsp; {_rm_label} &nbsp;&nbsp; "
             f"<b>{_x(p['patient_name'])}</b> &nbsp; <font size='7' color='#64748b'>"
             f"{_x(p['patient_code'])}</font>", bold)]
 

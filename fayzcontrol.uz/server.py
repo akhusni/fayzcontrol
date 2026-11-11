@@ -1939,7 +1939,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     cur.execute(f"""
                         SELECT ap.patient_id, ap.id AS appointment_id, ap.doctor_id, s.full_name AS doctor_name,
                                ap.service_type, ap.appointment_date, ap.appointment_time, ap.status AS appointment_status,
-                               ap.notes AS appointment_notes
+                               ap.notes AS appointment_notes,
+                               (SELECT ii.service_name FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = ap.id LIMIT 1) AS program_name,
+                               (SELECT ii.quantity FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = ap.id LIMIT 1) AS course_days
                         FROM appointments ap
                         LEFT JOIN staff s ON ap.doctor_id = s.id
                         WHERE ap.patient_id IN ({_marks})
@@ -1972,6 +1974,18 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         JOIN admissions a ON dl.admission_id = a.id
                         WHERE a.patient_id IN ({_marks})
                         ORDER BY dl.log_date DESC, dl.id DESC
+                    """, tuple(p_ids))
+                    for _v in cur.fetchall():
+                        _vd = dict(_v)
+                        if _vd['patient_id'] not in vitals_by_pid:
+                            vitals_by_pid[_vd['patient_id']] = _vd
+
+                    # 5b. Fallback vitals from doctor daily notes for outpatient visits
+                    cur.execute(f"""
+                        SELECT dn.patient_id, dn.vital_bp_systolic, dn.vital_bp_diastolic, dn.vital_pulse, dn.vital_temp, dn.vital_spo2, dn.note_date AS log_date, dn.dynamics_notes AS nurse_notes
+                        FROM doctor_daily_notes dn
+                        WHERE dn.patient_id IN ({_marks}) AND (dn.vital_bp_systolic IS NOT NULL OR dn.vital_pulse IS NOT NULL OR dn.vital_spo2 IS NOT NULL)
+                        ORDER BY dn.note_date DESC, dn.id DESC
                     """, tuple(p_ids))
                     for _v in cur.fetchall():
                         _vd = dict(_v)
@@ -2816,7 +2830,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
             # 9. /api/reception/* -> Dynamic Reception Portal Data
             elif path == '/api/reception/data' or path == '/api/reception':
                 cur.execute("""
-                    SELECT apt.*, p.patient_code, s.full_name AS doctor_name, s.specialty AS doctor_specialty
+                    SELECT apt.*, p.patient_code, s.full_name AS doctor_name, s.specialty AS doctor_specialty,
+                           (SELECT ii.service_name FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = apt.id LIMIT 1) AS program_name,
+                           (SELECT ii.quantity FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = apt.id LIMIT 1) AS course_days
                     FROM appointments apt
                     LEFT JOIN patients p ON apt.patient_id = p.id
                     LEFT JOIN staff s ON apt.doctor_id = s.id
@@ -2891,7 +2907,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
             elif path == '/api/reception/appointments':
                 cur.execute("""
-                    SELECT apt.*, p.patient_code, s.full_name AS doctor_name
+                    SELECT apt.*, p.patient_code, s.full_name AS doctor_name,
+                           (SELECT ii.service_name FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = apt.id LIMIT 1) AS program_name,
+                           (SELECT ii.quantity FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.appointment_id = apt.id LIMIT 1) AS course_days
                     FROM appointments apt
                     LEFT JOIN patients p ON apt.patient_id = p.id
                     LEFT JOIN staff s ON apt.doctor_id = s.id
@@ -5238,6 +5256,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self._send_validation_error(_err[0], _err[1])
                     return
 
+                advance_amount = 0.0
+                if body.get('advance_amount') not in (None, '', 0, '0'):
+                    advance_amount, _err = validate_amount(
+                        body.get('advance_amount'), field='Avans')
+                    if _err:
+                        self._send_validation_error(_err, 'advance_amount')
+                        return
+                    if advance_amount <= 0:
+                        self._send_validation_error(
+                            "Avans summasi musbat bo'lishi kerak.", 'advance_amount')
+                        return
+                advance_method = normalize_payment_method(body.get('advance_method', 'cash'))
+
                 # Find the patient (registered further down if not found).
                 #
                 # The match was `phone = ? OR full_name = ?` with the phone bound
@@ -5288,10 +5319,10 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         JOIN invoices inv ON inv.appointment_id = ap.id
                         WHERE ap.patient_id = ? AND ap.doctor_id = ? AND ap.appointment_date = ?
                           AND ap.service_type = ? AND ap.status NOT IN ('cancelled', 'completed')
-                          AND inv.payment_status = 'unpaid' AND inv.total_paid = 0
+                          AND (ap.appointment_time = ? OR (inv.payment_status = 'unpaid' AND inv.total_paid = 0))
                           AND inv.created_at >= NOW() - INTERVAL 10 MINUTE
                         LIMIT 1
-                    """, (p_exist[0], doc_id, date_str, srv_type))
+                    """, (p_exist[0], doc_id, date_str, srv_type, time_str))
                     _same = cur.fetchone()
                     if _same:
                         conn.close()
@@ -5380,6 +5411,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     """, (invoice_id, visit_line['service_name'], visit_line['quantity'],
                           visit_line['unit_price'], visit_line['item_type'], date_str))
 
+                advance_payment_id = None
+                if advance_amount > 0 and invoice_id:
+                    try:
+                        advance_payment_id = self._record_payment(
+                            conn, cur, invoice_id, advance_amount,
+                            advance_method, payment_destination_for(advance_method),
+                            date_str,
+                            'Birlamchi ambulator / tashrif to`lovi',
+                            self._actor_staff_id(body, 'received_by_staff_id'))
+                    except Exception:
+                        traceback.print_exc()
+                        advance_payment_id = None
+
                 # If referred by a doctor/staff, record referral commission (bonus)
                 ref_doctor_id = str(body.get('referral_doctor_id') or '').strip()
                 if body.get('referral_source') == 'doctor_referral' and ref_doctor_id:
@@ -5416,6 +5460,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                                  'billed': visit_line['quantity'] * visit_line['unit_price'],
                                  'unit_price': visit_line['unit_price'],
                                  'quantity': visit_line['quantity']})
+                if advance_payment_id:
+                    _out.update({'advance_payment_id': advance_payment_id,
+                                 'advance_amount': advance_amount})
                 self.wfile.write(json.dumps(_out, ensure_ascii=False).encode('utf-8'))
 
             # 7. POST /api/reception/call-log (Log Hotline / CRM Call)
@@ -5784,6 +5831,13 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                                 SET status = 'completed', updated_at = CURRENT_TIMESTAMP 
                                 WHERE admission_id = ? AND status = 'active'
                             """, (target_adm_id,))
+                elif patient_id:
+                    # Conclude outpatient standing prescriptions for this patient
+                    cur.execute("""
+                        UPDATE prescriptions 
+                        SET status = 'completed', updated_at = CURRENT_TIMESTAMP 
+                        WHERE patient_id = ? AND admission_id IS NULL AND status = 'active'
+                    """, (patient_id,))
 
                 # Update master patient status to 'discharged'
                 if patient_id:

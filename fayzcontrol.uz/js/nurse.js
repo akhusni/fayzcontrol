@@ -168,7 +168,7 @@
         <article class="patient-card">
           <header class="patient-head">
             <div class="patient-bed">
-              ${esc(p.bed_code)}<small>${esc(p.room_number)}-XONA</small>
+              ${p.admission_id ? `${esc(p.bed_code)}<small>${esc(p.room_number)}-XONA</small>` : `<span style="color:#059669; font-weight:700;"><i class="fas fa-walking"></i> Ambulator</span><small>Qatnov</small>`}
             </div>
             <div class="patient-ident">
               <div class="patient-name">${esc(p.patient_name)}</div>
@@ -208,6 +208,14 @@
   ];
 
   function renderVitals(p, canRecord) {
+    if (!p.admission_id) {
+      return `
+        <div class="vitals-block" style="padding: 0.6rem 1rem; background: rgba(16, 185, 129, 0.05); border: 1px dashed rgba(16, 185, 129, 0.3); border-radius: 6px;">
+          <span style="font-size: 0.8rem; color: #059669; font-weight: 600;">
+            <i class="fas fa-stethoscope"></i> Ambulator qatnovchi bemor — kundalik muolajalar va in'yeksiyalar qabul qilinadi
+          </span>
+        </div>`;
+    }
     const v = p.vitals || {};
     const recorded = VITAL_FIELDS.some(f => v[f.key] !== null && v[f.key] !== undefined);
     const by = v.nurse_name ? ` · ${esc(v.nurse_name)}` : '';

@@ -696,7 +696,11 @@ window.FMH_Reception = (function () {
             const ambOpt = Array.from(sel.options).find(o => o.value.includes('ambulator'));
             if (ambOpt) {
               sel.value = ambOpt.value;
-              if (rateInput) rateInput.value = ambOpt.dataset.rate || listedRate(ambOpt.value);
+              sel.dispatchEvent(new CustomEvent('externalUpdate'));
+              const outFee = document.getElementById('intake-outpatient-fee');
+              const optRate = Number(ambOpt.dataset.rate) || listedRate(ambOpt.value);
+              if (outFee) outFee.value = optRate;
+              if (rateInput) rateInput.value = optRate;
             }
           }
           State.intake.selectedBed = null;
@@ -2002,7 +2006,7 @@ window.FMH_Reception = (function () {
       const icon = isHome ? 'fa-house-medical' : (item.service_type === 'anonymous' ? 'fa-user-secret' : 'fa-user-plus');
       const color = isHome ? '#f59e0b' : (item.service_type === 'anonymous' ? '#a855f7' : '#14b8a6');
       const name = item.patient_name || item.client_name || 'Anonim';
-      const detail = isHome ? `Uyga chaqiruv • ${item.service || ''}` : `${serviceTypeName(item.service_type)} • ${programName(item.program)}`;
+      const detail = isHome ? `Uyga chaqiruv • ${item.service || ''}` : `${serviceTypeName(item.service_type)} • ${item.program_name || programName(item.program) || (item.service_type === 'outpatient' ? 'Ambulator muolaja' : 'Konsultatsiya')}`;
       const time = item.time || (item.scheduled_for ? item.scheduled_for.slice(11, 16) : '');
       const pill = item.status === 'admitted' ? 'pill-admitted' : (item.status === 'completed' ? 'pill-completed' : 'pill-new');
 
@@ -2435,6 +2439,12 @@ window.FMH_Reception = (function () {
       printBtn.onclick = () => {
         if (data.service_type === 'consultation') {
           printConsultationSlip(data, admId);
+        } else if (data.service_type === 'outpatient') {
+          if (window.FMH_Print) {
+            window.FMH_Print.blankIntakeForm(data);
+          } else {
+            window.print();
+          }
         } else {
           printAdmissionSlip(data, admId);
         }
@@ -2446,6 +2456,7 @@ window.FMH_Reception = (function () {
   function resetWizardAndStartNew() {
     closeModal('modal-admission-success-recommendation');
     State.intake.selectedBed = null;
+    State.lastIntakeSlipData = null;
     document.getElementById('intake-form')?.reset();
     const lastEl = document.getElementById('intake-patient-lastname');
     const firstEl = document.getElementById('intake-patient-firstname');
@@ -2688,7 +2699,9 @@ window.FMH_Reception = (function () {
             referral_source: referral,
             referral_doctor_id: refDoctorId || null,
             referral_fee_type: refFeeType,
-            referral_fixed_amount: refFixedAmount
+            referral_fixed_amount: refFixedAmount,
+            advance_amount: advance > 0 ? advance : 0,
+            advance_method: payMethod
           })
         });
         const aptData = await aptRes.json().catch(() => ({}));
@@ -2698,22 +2711,54 @@ window.FMH_Reception = (function () {
         }
         if (aptData.already_recorded) {
           showToast(`Bu tashrif allaqachon qayd etilgan (${name}) — qayta hisob ochilmadi.`, 'info');
+        } else if (aptData.advance_payment_id) {
+          showToast(`✓ Ambulator bemor qabuli va to'lovi (${formatUZS(advance)}) qayd etildi! (${name}).`, 'success');
         } else {
           showToast(`✓ Ambulator bemor qabuli qayd etildi! (${name}). Hisob ochildi: ${formatUZS(aptData.billed || 0)} — to'lov kassada.`, 'success');
         }
+        const docSel = document.getElementById('intake-doctor-select');
+        const doctorName = docSel && docSel.selectedIndex >= 0 ? (docSel.options[docSel.selectedIndex]?.textContent || '').trim() : '';
+        const progSel = document.getElementById('intake-program-select');
+        const programLabel = progSel && progSel.selectedIndex >= 0 ? (progSel.options[progSel.selectedIndex]?.textContent || '').trim() : 'Ambulator muolaja kursi';
+        const refSel = document.getElementById('intake-referral-select');
+        let referralLabel = refSel && refSel.selectedIndex >= 0 ? (refSel.options[refSel.selectedIndex]?.textContent || '').trim() : '';
+        if (referral === 'doctor_referral' && refDoctorId) {
+          const refDocSel = document.getElementById('intake-referral-doctor-select');
+          const refDocName = refDocSel && refDocSel.selectedIndex >= 0 ? (refDocSel.options[refDocSel.selectedIndex]?.textContent || '').trim() : '';
+          if (refDocName) referralLabel += ` (${refDocName})`;
+        }
+        let endD = new Date(startDate);
+        endD.setDate(endD.getDate() + courseDays);
+        const endDateStr = endD.toISOString().slice(0, 10);
+
         const outSlipData = {
+          id: aptData.id,
           name,
+          patient_name: name,
           phone,
-          startDate,
+          patient_phone: phone,
+          birth_date: birthDate ? formatDate(birthDate) : '',
+          is_anonymous: false,
+          service_type: 'outpatient',
           program: outProgram,
+          program_label: programLabel,
           days: courseDays,
           rate: fee,
-          advance: 0,
-          service_type: 'outpatient'
+          daily_rate: fee,
+          advance: advance || 0,
+          discount_percent: 0,
+          startDate,
+          start_date: formatDate(startDate),
+          end_date: formatDate(endDateStr),
+          doctor_name: doctorName,
+          referral_label: referralLabel,
+          pay_method_label: document.getElementById('intake-pay-method')?.value === 'card' ? 'Karta / Terminal' : 'Naqd pul',
+          bed_id: 'Qatnov (Ambulator)',
+          notes
         };
+        State.lastIntakeSlipData = outSlipData;
         showAdmissionSuccessRecommendation(outSlipData, aptData.id);
 
-        document.getElementById('intake-form')?.reset();
         await loadApiData();
         renderKPIs();
         renderRecentWalkIns();
@@ -2749,7 +2794,9 @@ window.FMH_Reception = (function () {
             referral_source: referral,
             referral_doctor_id: refDoctorId || null,
             referral_fee_type: refFeeType,
-            referral_fixed_amount: refFixedAmount
+            referral_fixed_amount: refFixedAmount,
+            advance_amount: advance > 0 ? advance : 0,
+            advance_method: payMethod
           })
         });
         const aptData = await aptRes.json().catch(() => ({}));
@@ -2759,6 +2806,8 @@ window.FMH_Reception = (function () {
         }
         if (aptData.already_recorded) {
           showToast(`Bu konsultatsiya allaqachon qayd etilgan (${name}) — qayta hisob ochilmadi.`, 'info');
+        } else if (aptData.advance_payment_id) {
+          showToast(`✓ Konsultatsiya qabuli va to'lovi (${formatUZS(advance)}) muvaffaqiyatli qayd etildi! (${name}).`, 'success');
         } else {
           showToast(`✓ Konsultatsiya muvaffaqiyatli rasmiylashtirildi! Bemor shifokor kabinetiga biriktirildi (${name}). Hisob ochildi — to'lov kassada.`, 'success');
         }
@@ -3456,16 +3505,37 @@ window.FMH_Reception = (function () {
 
     container.innerHTML = rows.map(p => {
       const admission = (State.admissions || []).find(a => a.patient_id === p.id && a.status === 'active');
-      const statusPill = admission ? '<span class="status-pill pill-admitted">Yotmoqda</span>' :
-        '<span class="status-pill pill-completed">Chiqarilgan</span>';
+      const apt = (State.data?.appointments || []).find(a => (a.patient_id === p.id || a.patient_name === p.full_name) && a.status !== 'cancelled');
+
+      let statusPill = '';
+      let bedDisplay = '—';
+      let progDisplay = '—';
+
+      if (admission) {
+        statusPill = '<span class="status-pill pill-admitted">Yotmoqda</span>';
+        bedDisplay = `<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--primary-light);">${admission.bed_code || admission.bed_id}</span>`;
+        progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${programName(admission.program_type)}</span>`;
+      } else if (apt) {
+        if (apt.service_type === 'outpatient') {
+          statusPill = '<span class="status-pill" style="background:rgba(16,185,129,0.18);color:#10b981;border:1px solid rgba(16,185,129,0.3);">Ambulator</span>';
+          bedDisplay = '<span style="font-size:0.75rem;color:#10b981;font-weight:600;">Qatnov</span>';
+          progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${programName(apt.program_type || 'ambulator_1')}</span>`;
+        } else {
+          statusPill = '<span class="status-pill" style="background:rgba(99,102,241,0.18);color:#818cf8;border:1px solid rgba(99,102,241,0.3);">Konsultatsiya</span>';
+          bedDisplay = '<span style="font-size:0.75rem;color:#818cf8;font-weight:600;">Kabinet</span>';
+          progDisplay = '<span class="status-pill pill-new" style="font-size:0.63rem;">Konsultatsiya</span>';
+        }
+      } else {
+        statusPill = '<span class="status-pill pill-completed">Chiqarilgan</span>';
+      }
 
       return `<tr>
         <td><span class="patient-code-cell">${p.patient_code || '—'}</span></td>
         <td class="patient-name-cell">${p.full_name || 'Anonim'}</td>
         <td><span style="font-family:var(--font-mono);font-size:0.78rem;">${p.phone || '—'}</span></td>
         <td>${formatDate(p.created_at)}</td>
-        <td>${admission ? `<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--primary-light);">${admission.bed_code || admission.bed_id}</span>` : '—'}</td>
-        <td>${admission ? `<span class="status-pill pill-new" style="font-size:0.63rem;">${programName(admission.program_type)}</span>` : '—'}</td>
+        <td>${bedDisplay}</td>
+        <td>${progDisplay}</td>
         <td>${statusPill}</td>
         <td>
           <div style="display:flex;gap:0.3rem;">
@@ -3555,30 +3625,81 @@ window.FMH_Reception = (function () {
     const patient = State.patients.find(p => p.id === patientId);
     if (!patient) { showToast('Bemorning to\'liq kartasi topilmadi', 'info'); return; }
     const admissions = (State.admissions || []).filter(a => a.patient_id === patientId);
+    const appointments = (State.data?.appointments || []).filter(a => a.patient_id === patientId || a.patient_name === patient.full_name);
     const modal = document.getElementById('modal-patient-dossier');
     if (!modal) return;
     setValue('dossier-code', patient.patient_code || '—');
     setValue('dossier-name', patient.full_name || 'Anonim');
     setValue('dossier-phone', patient.phone || '—');
     setValue('dossier-created', formatDate(patient.created_at));
-    setValue('dossier-visits', admissions.length + ' marta');
-    // Admissions history
+    setValue('dossier-visits', (admissions.length + appointments.length) + ' marta');
+    // Admissions & Appointments history
     const histEl = document.getElementById('dossier-admissions');
     if (histEl) {
-      if (!admissions.length) {
+      if (!admissions.length && !appointments.length) {
         histEl.innerHTML = '<div class="empty-state" style="padding:1.5rem;"><p>Tashrif tarixi yo\'q</p></div>';
       } else {
-        histEl.innerHTML = admissions.map(a => `
-          <div class="apt-summary-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span class="label">${formatDate(a.start_date)} → ${formatDate(a.planned_end_date)}</span>
-            <span class="value">${a.bed_code || a.bed_id}</span>
-            <span class="status-pill ${a.status === 'active' ? 'pill-admitted' : 'pill-completed'}">${a.status === 'active' ? 'Yotmoqda' : 'Chiqarilgan'}</span>
-            <button type="button" class="btn-portal btn-outline-portal" style="padding:2px 8px; font-size:0.7rem;" onclick="window.FMH_Reception.printAdmissionSlipById('${a.id}')" title="Qabul varaqasini chop etish"><i class="fas fa-print"></i> Varaqa</button>
-          </div>`).join('');
+        let historyHTML = '';
+        if (admissions.length) {
+          historyHTML += admissions.map(a => `
+            <div class="apt-summary-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span class="label"><i class="fas fa-bed" style="color:var(--primary-light);"></i> ${formatDate(a.start_date)} → ${formatDate(a.planned_end_date)}</span>
+              <span class="value">${a.bed_code || a.bed_id}</span>
+              <span class="status-pill ${a.status === 'active' ? 'pill-admitted' : 'pill-completed'}">${a.status === 'active' ? 'Yotmoqda' : 'Chiqarilgan'}</span>
+              <button type="button" class="btn-portal btn-outline-portal" style="padding:2px 8px; font-size:0.7rem;" onclick="window.FMH_Reception.printAdmissionSlipById('${a.id}')" title="Qabul varaqasini chop etish"><i class="fas fa-print"></i> Varaqa</button>
+            </div>`).join('');
+        }
+        if (appointments.length) {
+          historyHTML += appointments.map(apt => `
+            <div class="apt-summary-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span class="label"><i class="${apt.service_type === 'outpatient' ? 'fas fa-syringe' : 'fas fa-user-doctor'}" style="color:${apt.service_type === 'outpatient' ? '#10b981' : '#818cf8'};"></i> ${formatDate(apt.appointment_date || apt.date)} (soat ${apt.appointment_time || apt.time || '10:00'})</span>
+              <span class="value">${apt.doctor_name || 'Mas\'ul Shifokor'}</span>
+              <span class="status-pill" style="background:${apt.service_type === 'outpatient' ? 'rgba(16,185,129,0.18)' : 'rgba(99,102,241,0.18)'};color:${apt.service_type === 'outpatient' ? '#10b981' : '#818cf8'};">${apt.service_type === 'outpatient' ? 'Ambulator' : 'Konsultatsiya'}</span>
+              <button type="button" class="btn-portal btn-outline-portal" style="padding:2px 8px; font-size:0.7rem;" onclick="window.FMH_Reception.printAppointmentBlank('${apt.id}')" title="Blankni chop etish"><i class="fas fa-print"></i> Blank</button>
+            </div>`).join('');
+        }
+        histEl.innerHTML = historyHTML;
       }
     }
     modal._patientId = patientId;
     openModal('modal-patient-dossier');
+  }
+
+  function printAppointmentBlank(aptId) {
+    const apt = (State.data?.appointments || []).find(a => a.id === aptId);
+    if (!apt) {
+      showToast('Tashrif ma\'lumotlari topilmadi', 'warning');
+      return;
+    }
+    const patient = (State.patients || []).find(p => p.id === apt.patient_id || p.full_name === apt.patient_name) || {};
+    const slipData = {
+      id: apt.id,
+      patient_name: apt.patient_name || patient.full_name || 'Anonim Bemor',
+      name: apt.patient_name || patient.full_name || 'Anonim Bemor',
+      patient_phone: apt.patient_phone || patient.phone || '',
+      phone: apt.patient_phone || patient.phone || '',
+      birth_date: patient.birth_date ? formatDate(patient.birth_date) : '',
+      is_anonymous: Boolean(patient.is_anonymous),
+      service_type: apt.service_type || 'outpatient',
+      program_label: programName(apt.program_type || apt.service_type),
+      doctor_name: apt.doctor_name || '',
+      referral_label: patient.referral_source || 'Registratura',
+      bed_id: apt.service_type === 'outpatient' ? 'Qatnov (Ambulator)' : 'Konsultatsiya kabineti',
+      start_date: formatDate(apt.appointment_date || apt.date),
+      startDate: apt.appointment_date || apt.date,
+      end_date: formatDate(apt.appointment_date || apt.date),
+      days: Number(apt.days) || 1,
+      daily_rate: Number(apt.visit_fee) || Number(patient.total_billed) || 310000,
+      rate: Number(apt.visit_fee) || Number(patient.total_billed) || 310000,
+      discount_percent: 0,
+      advance: 0,
+      notes: apt.notes || ''
+    };
+    if (window.FMH_Print) {
+      window.FMH_Print.blankIntakeForm(slipData);
+    } else {
+      window.print();
+    }
   }
 
   // ============================================================
@@ -3646,6 +3767,10 @@ window.FMH_Reception = (function () {
   // legitimate thing to print for the counter. Nothing is invented: a
   // field the desk left alone comes back empty and prints as a ruled line.
   function collectIntakeForPrint() {
+    if (State.lastIntakeSlipData) {
+      return State.lastIntakeSlipData;
+    }
+
     const val = id => (document.getElementById(id)?.value || '').trim();
     const label = id => {
       const sel = document.getElementById(id);
@@ -3655,42 +3780,90 @@ window.FMH_Reception = (function () {
     };
 
     const isAnon = Boolean(document.getElementById('intake-anon-check')?.checked);
-    const days = parseInt(val('intake-days'), 10) || 0;
-    const startDate = val('intake-start-date');
+    const serviceType = State.intake.serviceType || 'inpatient';
+
+    let days = 0;
+    let rate = 0;
+    let discount = 0;
+    let bedId = '';
+
+    if (serviceType === 'inpatient') {
+      days = parseInt(val('intake-days'), 10) || 7;
+      rate = parseFloat(val('intake-daily-rate')) || 720000;
+      discount = parseFloat(val('intake-discount')) || 0;
+      bedId = State.intake.selectedBed || '';
+    } else if (serviceType === 'outpatient') {
+      days = parseInt(val('intake-outpatient-days'), 10) || 1;
+      const prog = val('intake-program-select');
+      rate = parseFloat(val('intake-outpatient-fee')) || listedRate(prog && prog.includes('ambulator') ? prog : 'ambulator_1');
+      discount = 0;
+      bedId = 'Qatnov (Ambulator)';
+    } else if (serviceType === 'consultation') {
+      days = 1;
+      rate = parseFloat(val('intake-consultation-fee')) || listedRate('consultation');
+      discount = 0;
+      const consultTime = val('intake-consultation-time') || '10:00';
+      bedId = `Konsultatsiya kabineti (${consultTime})`;
+    }
+
+    const startDate = val('intake-start-date') || todayStr();
     let endDate = '';
     if (startDate && days > 0) {
       try {
         const d = new Date(startDate);
-        d.setDate(d.getDate() + days);
+        d.setDate(d.getDate() + (serviceType === 'consultation' ? 0 : days));
         endDate = formatDate(d.toISOString().slice(0, 10));
       } catch (e) { endDate = ''; }
     }
 
+    const lastName = val('intake-patient-lastname');
+    const firstName = val('intake-patient-firstname');
+    const midName = val('intake-patient-middlename');
+    let fullName = [lastName, firstName, midName].filter(Boolean).join(' ');
+    if (!fullName) fullName = val('intake-patient-name');
+
+    const phone = val('intake-patient-phone');
+    const birthDateRaw = val('intake-patient-birthdate');
+    const birthDateFormatted = birthDateRaw ? formatDate(birthDateRaw) : '';
+
+    let progLabel = label('intake-program-select');
+    if (serviceType === 'outpatient' && !progLabel.toLowerCase().includes('ambulator')) {
+      progLabel = 'Ambulator muolaja kursi — ' + formatUZS(rate) + '/kun';
+    } else if (serviceType === 'consultation') {
+      progLabel = 'Shifokor Konsultatsiyasi — ' + formatUZS(rate);
+    }
+
+    let refLabel = label('intake-referral-select');
+    if (val('intake-referral-select') === 'doctor_referral') {
+      const docRefName = label('intake-referral-doctor-select');
+      if (docRefName) refLabel += ` (${docRefName})`;
+    }
+
     const data = {
-      patient_name: isAnon ? 'ANONIM BEMOR' : val('intake-patient-name'),
-      patient_phone: isAnon ? '' : val('intake-patient-phone'),
-      birth_date: isAnon ? '' : val('intake-patient-birthdate'),
+      patient_name: isAnon ? 'ANONIM BEMOR' : fullName,
+      patient_phone: isAnon ? '' : phone,
+      birth_date: isAnon ? '' : birthDateFormatted,
       is_anonymous: isAnon,
-      address: val('intake-home-address'),
-      service_type: State.intake.serviceType,
-      program_label: label('intake-program-select'),
+      address: '',
+      service_type: serviceType,
+      program_label: progLabel,
       doctor_name: label('intake-doctor-select'),
-      referral_label: label('intake-referral-select'),
-      pay_method_label: label('intake-pay-method'),
-      bed_id: State.intake.selectedBed || '',
+      referral_label: refLabel,
+      pay_method_label: label('intake-pay-method') || 'Naqd pul',
+      bed_id: bedId,
       start_date: startDate ? formatDate(startDate) : '',
       end_date: endDate,
       days: days,
-      daily_rate: parseFloat(val('intake-daily-rate')) || 0,
-      discount_percent: parseFloat(val('intake-discount')) || 0,
+      daily_rate: rate,
+      rate: rate,
+      discount_percent: discount,
       advance: parseFloat(val('intake-advance')) || 0,
       notes: val('intake-notes')
     };
 
     const touched = Boolean(
-      val('intake-patient-name') || val('intake-patient-phone') ||
-      isAnon || State.intake.selectedBed || data.advance > 0 ||
-      data.discount_percent > 0 || data.notes
+      fullName || (phone && phone !== '+998') || isAnon || State.intake.selectedBed ||
+      data.advance > 0 || data.notes || serviceType !== 'inpatient'
     );
     return touched ? data : null;
   }
@@ -3709,26 +3882,51 @@ window.FMH_Reception = (function () {
 
   function printPatientReceipt(patientId) {
     const patient = (State.patients || []).find(p => p.id === patientId) || { id: patientId, full_name: 'Anonim Bemor' };
-    const admission = (State.admissions || []).find(a => a.patient_id === patientId) || {};
+    const admission = (State.admissions || []).find(a => a.patient_id === patientId);
+    const appointment = (State.data?.appointments || []).find(a => a.patient_id === patientId || a.patient_name === patient.full_name);
+
     if (window.FMH_Print) {
-      // These fell back to 720 000 when the stay had no figures yet, so an
-      // unpaid patient was handed a receipt saying 720 000 had been paid.
-      // A receipt may only state what the invoice actually holds; a missing
-      // figure prints as zero.
-      window.FMH_Print.patientReceipt(patient, {
-        // net_amount is the figure after the reception discount;
-        // total_billed is before it. Printing the gross as the total made
-        // the receipt disagree with what the patient was asked to pay.
-        total_amount: Number(admission.net_amount) || Number(admission.total_billed) || 0,
-        gross_amount: Number(admission.total_billed) || 0,
-        discount_amount: Number(admission.discount_amount) || 0,
-        paid_amount: Number(admission.total_paid) || 0,
-      }, {
-        id: `RCP-${Date.now().toString().slice(-4)}`,
-        amount: Number(admission.total_paid) || 0,
-        payment_method: 'cash',
-        notes: 'Statsionar qabul to`lovi'
-      });
+      if (admission) {
+        window.FMH_Print.patientReceipt(patient, {
+          total_amount: Number(admission.net_amount) || Number(admission.total_billed) || 0,
+          gross_amount: Number(admission.total_billed) || 0,
+          discount_amount: Number(admission.discount_amount) || 0,
+          paid_amount: Number(admission.total_paid) || 0,
+        }, {
+          id: `RCP-${Date.now().toString().slice(-4)}`,
+          amount: Number(admission.total_paid) || 0,
+          payment_method: 'cash',
+          notes: 'Statsionar qabul to`lovi'
+        });
+      } else if (appointment) {
+        const totalBilled = Number(patient.total_billed) || Number(appointment.billed) || 0;
+        const totalPaid = Number(patient.total_paid) || 0;
+        window.FMH_Print.patientReceipt(patient, {
+          total_amount: totalBilled,
+          gross_amount: totalBilled,
+          discount_amount: 0,
+          paid_amount: totalPaid,
+        }, {
+          id: `RCP-${Date.now().toString().slice(-4)}`,
+          amount: totalPaid,
+          payment_method: 'cash',
+          notes: `${appointment.service_type === 'outpatient' ? 'Ambulator' : 'Konsultatsiya'} to\`lovi`
+        });
+      } else {
+        const totalBilled = Number(patient.total_billed) || 0;
+        const totalPaid = Number(patient.total_paid) || 0;
+        window.FMH_Print.patientReceipt(patient, {
+          total_amount: totalBilled,
+          gross_amount: totalBilled,
+          discount_amount: 0,
+          paid_amount: totalPaid,
+        }, {
+          id: `RCP-${Date.now().toString().slice(-4)}`,
+          amount: totalPaid,
+          payment_method: 'cash',
+          notes: 'Tibbiy xizmat to`lovi'
+        });
+      }
     } else {
       window.print();
     }
@@ -3857,6 +4055,7 @@ window.FMH_Reception = (function () {
     deletePatient,
     printBlankIntakeForm,
     printAdmissionSlipById,
+    printAppointmentBlank,
     exportToExcel,
     renderBedPicker,
     renderIntakeSections,

@@ -341,19 +341,24 @@ def _fetch_orders(conn, day):
             a.start_date         AS admission_start,
             a.planned_end_date,
             a.actual_end_date,
-            b.bed_code,
-            r.room_number,
+            COALESCE(b.bed_code, 'Qatnov') AS bed_code,
+            COALESCE(r.room_number, 'Ambulator') AS room_number,
             s.full_name          AS doctor_name
         FROM prescriptions rx
-        JOIN patients p    ON p.id = rx.patient_id
-        JOIN admissions a  ON a.id = rx.admission_id
-        JOIN beds b        ON b.id = a.bed_id
-        JOIN rooms r       ON r.id = b.room_id
-        LEFT JOIN staff s  ON s.id = rx.doctor_id
+        JOIN patients p        ON p.id = rx.patient_id
+        LEFT JOIN admissions a ON a.id = rx.admission_id
+        LEFT JOIN beds b       ON b.id = a.bed_id
+        LEFT JOIN rooms r      ON b.room_id = r.id
+        LEFT JOIN staff s      ON s.id = rx.doctor_id
         WHERE rx.status = 'active'
-          AND a.status = 'active'
-          AND (a.start_date <= ? AND ? < GREATEST(COALESCE(a.actual_end_date, a.planned_end_date), DATE_ADD(a.start_date, INTERVAL 1 DAY)))
-        ORDER BY r.room_number, b.bed_code, p.full_name, rx.medication_name
+          AND p.status = 'active'
+          AND (
+              (rx.admission_id IS NOT NULL AND a.status = 'active'
+               AND (a.start_date <= ? AND ? < GREATEST(COALESCE(a.actual_end_date, a.planned_end_date), DATE_ADD(a.start_date, INTERVAL 1 DAY))))
+              OR
+              (rx.admission_id IS NULL)
+          )
+        ORDER BY (rx.admission_id IS NULL) ASC, r.room_number, b.bed_code, p.full_name, rx.medication_name
     """, (day.isoformat(), day.isoformat()))
     return cur.fetchall()
 
@@ -502,6 +507,7 @@ def build_round(conn, day):
             'bed_code': o['bed_code'],
             'medical_allergies': o['medical_allergies'],
             'admission_id': o['admission_id'],
+            'is_outpatient': not o['admission_id'],
             'doses': [],
             'as_needed': [],
         })

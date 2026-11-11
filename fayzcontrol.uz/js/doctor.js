@@ -353,13 +353,18 @@ const esc = (v) => String(v == null ? '' : v)
       btn.classList.toggle('active', btn.getAttribute('data-filter') === filterType);
     });
 
+    // Helper classifiers for clinical patient types
+    const isOutpatientPatient = p => !p.active_admission && (p.service_type === 'outpatient' || (p.latest_appointment && p.latest_appointment.service_type === 'outpatient'));
+    const isConsultationPatient = p => !p.active_admission && !isOutpatientPatient(p) && (p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation') || (!p.active_admission && p.referral_source === 'reception' && !p.service_type));
+    const isUpcomingInpatient = p => !p.active_admission && !isOutpatientPatient(p) && !isConsultationPatient(p);
+
     // Update dynamic count badges on filter pills:
-    // Only active (currently admitted or upcoming) patients appear in live clinical views
     const activePatients = state.patients.filter(p => p.status === 'active');
     const inpatientsCount = activePatients.filter(p => !!p.active_admission).length;
-    const upcomingCount = activePatients.filter(p => !p.active_admission).length;
+    const outpatientCount = activePatients.filter(isOutpatientPatient).length;
+    const upcomingCount = activePatients.filter(isUpcomingInpatient).length;
     const dischargedCount = state.patients.filter(p => p.status === 'discharged').length;
-    const consultCount = activePatients.filter(p => p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation') || (!p.active_admission && p.referral_source === 'reception')).length;
+    const consultCount = activePatients.filter(isConsultationPatient).length;
     const allergyCount = activePatients.filter(p => p.medical_allergies && p.medical_allergies.toLowerCase() !== 'yo\'q' && p.medical_allergies.trim() !== '').length;
 
     const activeDoc = state.authenticatedDoctor || state.doctors.find(d => d.id === state.activeDoctorId);
@@ -374,6 +379,7 @@ const esc = (v) => String(v == null ? '' : v)
     const elAll = document.getElementById('cnt-all');
     const elIn = document.getElementById('cnt-inpatient');
     const elUpcoming = document.getElementById('cnt-upcoming');
+    const elOutpatient = document.getElementById('cnt-outpatient');
     const elMy = document.getElementById('cnt-my');
     const elConsult = document.getElementById('cnt-consultation');
     const elAllergy = document.getElementById('cnt-allergy');
@@ -381,6 +387,7 @@ const esc = (v) => String(v == null ? '' : v)
     if (elAll) elAll.textContent = activePatients.length;
     if (elIn) elIn.textContent = inpatientsCount;
     if (elUpcoming) elUpcoming.textContent = upcomingCount;
+    if (elOutpatient) elOutpatient.textContent = outpatientCount;
     if (elMy) elMy.textContent = myCount;
     if (elConsult) elConsult.textContent = consultCount;
     if (elAllergy) elAllergy.textContent = allergyCount;
@@ -400,11 +407,11 @@ const esc = (v) => String(v == null ? '' : v)
     } else if (filterType === 'inpatient') {
       list = list.filter(p => p.status === 'active' && !!p.active_admission);
     } else if (filterType === 'upcoming') {
-      list = list.filter(p => p.status === 'active' && !p.active_admission);
-    } else if (filterType === 'consultation') {
-      list = list.filter(p => p.status === 'active' && (p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation') || (!p.active_admission && p.referral_source === 'reception')));
+      list = list.filter(p => p.status === 'active' && isUpcomingInpatient(p));
     } else if (filterType === 'outpatient') {
-      list = list.filter(p => p.status === 'active' && !p.active_admission);
+      list = list.filter(p => p.status === 'active' && isOutpatientPatient(p));
+    } else if (filterType === 'consultation') {
+      list = list.filter(p => p.status === 'active' && isConsultationPatient(p));
     } else if (filterType === 'my_patients') {
       list = list.filter(p => {
         if (p.status !== 'active') return false;
@@ -477,15 +484,18 @@ const esc = (v) => String(v == null ? '' : v)
 
     container.innerHTML = state.filteredPatients.map(p => {
       const isSelected = state.selectedPatient && state.selectedPatient.id === p.id;
-      const isConsultation = p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation');
+      const isOutpatient = !p.active_admission && (p.service_type === 'outpatient' || (p.latest_appointment && p.latest_appointment.service_type === 'outpatient'));
+      const isConsultation = !p.active_admission && !isOutpatient && (p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation'));
       const isDischarged = p.status === 'discharged';
       const bedStr = isDischarged
         ? `<span class="doc-bed-tag tag-discharged" style="background:#e2e8f0; color:#475569; font-weight:700;"><i class="fas fa-check-circle"></i> Chiqarilgan</span>`
         : (p.active_admission
           ? `${p.active_admission.room_number}-xona ${p.active_admission.bed_code}`
-          : (isConsultation
-            ? `<span style="color:#0284c7; font-weight:700;"><i class="fas fa-stethoscope"></i> Konsultatsiya</span>`
-            : `<span style="color:#059669; font-weight:700;"><i class="fas fa-clock"></i> Endi yotadigan</span>`));
+          : (isOutpatient
+            ? `<span style="color:#059669; font-weight:700;"><i class="fas fa-walking"></i> Ambulator</span>`
+            : (isConsultation
+              ? `<span style="color:#0284c7; font-weight:700;"><i class="fas fa-stethoscope"></i> Konsultatsiya</span>`
+              : `<span style="color:#d97706; font-weight:700;"><i class="fas fa-clock"></i> Endi yotadigan</span>`)));
       const hasAllergy = p.medical_allergies && p.medical_allergies.toLowerCase() !== 'yo\'q' && p.medical_allergies.trim() !== '';
 
       // Nothing clinical is invented: a patient with no recorded vitals used
@@ -773,14 +783,15 @@ const esc = (v) => String(v == null ? '' : v)
     if (metaEl) {
       const age = p.birth_year ? `${new Date().getFullYear() - p.birth_year} yosh` : 'N/A';
       const gender = genderLabel(p.gender);
-      const isConsultation = p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation');
+      const isOutpatient = !p.active_admission && (p.service_type === 'outpatient' || (p.latest_appointment && p.latest_appointment.service_type === 'outpatient'));
+      const isConsultation = !p.active_admission && !isOutpatient && (p.service_type === 'consultation' || (p.latest_appointment && p.latest_appointment.service_type === 'consultation'));
       const isDischarged = p.status === 'discharged';
       const bed = isDischarged
         ? 'Statsionardan Chiqarilgan (Davolangan)'
-        : (p.active_admission ? `${p.active_admission.room_number}-xona (${p.active_admission.bed_code} karavot)` : (isConsultation ? 'Konsultatsiya qabuli' : 'Endi yotadigan (Ambulator)'));
+        : (p.active_admission ? `${p.active_admission.room_number}-xona (${p.active_admission.bed_code} karavot)` : (isOutpatient ? 'Ambulator qatnov (Muolaja)' : (isConsultation ? 'Konsultatsiya qabuli' : 'Endi yotadigan (Statsionar)')));
       const program = isDischarged
         ? 'DAVOLANGAN / CHIQARILGAN'
-        : (p.active_admission ? p.active_admission.program_type.toUpperCase() : (isConsultation ? 'KONSULTATSIYA' : 'STANDART'));
+        : (p.active_admission ? p.active_admission.program_type.toUpperCase() : (isOutpatient ? ((p.latest_appointment && p.latest_appointment.program_name) ? p.latest_appointment.program_name.toUpperCase() : 'AMBULATOR MUOLAJA') : (isConsultation ? 'KONSULTATSIYA' : 'STANDART')));
 
       let dayCounterStr = '';
       if (p.active_admission && p.active_admission.admission_date) {
@@ -2547,10 +2558,15 @@ const esc = (v) => String(v == null ? '' : v)
       return;
     }
 
+    const isOut = !p.active_admission && (p.service_type === 'outpatient' || (p.latest_appointment && p.latest_appointment.service_type === 'outpatient'));
+    const confirmTitle = isOut ? "Ambulator Kursni Yakunlash" : "Chiqarish Epikrizini Tasdiqlash";
+    const confirmMsg = isOut
+      ? `Haqiqatan ham <strong>${p.full_name}</strong> uchun ambulator muolaja kursini yakunlab, epikriz bermoqchimisiz?<br><br><small style="color:var(--text-secondary);">Tasdiqlangach, ambulator retseptlar yakunlanadi va bemor maqomi "Davolangan / Chiqarilgan" ga o'zgaradi.</small>`
+      : `Haqiqatan ham <strong>${p.full_name}</strong> uchun chiqarish epikrizini tasdiqlab, bemorni statsionardan chiqarmoqchimisiz?<br><br><small style="color:var(--text-secondary);">Tasdiqlangach, bemor statsionar bandligidan chiqariladi, karavot tozalash holatiga o'tadi va bemor maqomi "Chiqarilgan / Davolangan" ga o'zgaradi.</small>`;
     const confirmed = await fmhConfirm({
-      title: "Chiqarish Epikrizini Tasdiqlash",
-      message: `Haqiqatan ham <strong>${p.full_name}</strong> uchun chiqarish epikrizini tasdiqlab, bemorni statsionardan chiqarmoqchimisiz?<br><br><small style="color:var(--text-secondary);">Tasdiqlangach, bemor statsionar bandligidan chiqariladi, karavot tozalash holatiga o'tadi va bemor maqomi "Chiqarilgan / Davolangan" ga o'zgaradi.</small>`,
-      confirmText: "Tasdiqlash va Chiqarish",
+      title: confirmTitle,
+      message: confirmMsg,
+      confirmText: isOut ? "Kursni Yakunlash" : "Tasdiqlash va Chiqarish",
       cancelText: "Bekor Qilish",
       type: 'primary'
     });
