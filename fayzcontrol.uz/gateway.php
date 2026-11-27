@@ -52,27 +52,37 @@ if ($is_deploy_restart) {
         $dir = __DIR__;
 
         // Graceful termination first (SIGTERM), fallback to SIGKILL
-        shell_exec("pkill -15 -f 'server.py 3000'");
-        usleep(300000);
-        shell_exec("pkill -9 -f 'server.py 3000'");
+        shell_exec("pkill -15 -f 'server.py 3000' </dev/null >/dev/null 2>&1");
+        usleep(400000);
+        shell_exec("pkill -9 -f 'server.py 3000' </dev/null >/dev/null 2>&1");
         if (file_exists($pm2)) {
-            shell_exec("cd " . escapeshellarg($dir) . " && $pm2 delete fayzcontrol > /dev/null 2>&1");
+            shell_exec("cd " . escapeshellarg($dir) . " && $pm2 delete fayzcontrol </dev/null >/dev/null 2>&1");
         }
         usleep(500000);
 
-        // Start server.py freshly
+        // Start server.py freshly (detached fds so PHP never hangs)
         if (file_exists($pm2)) {
-            shell_exec("cd " . escapeshellarg($dir) . " && $pm2 start server.py --name fayzcontrol --interpreter python3 -- 3000 > /dev/null 2>&1 &");
+            shell_exec("cd " . escapeshellarg($dir) . " && $pm2 start server.py --name fayzcontrol --interpreter python3 -- 3000 </dev/null >/dev/null 2>&1");
         } else {
-            shell_exec("cd " . escapeshellarg($dir) . " && nohup python3 server.py 3000 > server.log 2>&1 &");
+            shell_exec("(cd " . escapeshellarg($dir) . " && nohup python3 server.py 3000 >> server.log 2>&1) </dev/null >/dev/null 2>&1 &");
         }
 
         $alive = false;
-        for ($i = 0; $i < 25; $i++) {
-            usleep(200000);
+        for ($i = 0; $i < 40; $i++) {
+            usleep(250000);
             if (is_server_alive($port)) {
                 $alive = true;
                 break;
+            }
+        }
+        if (!$alive && trim((string)shell_exec("pgrep -f '[s]erver.py 3000' 2>/dev/null")) === '') {
+            shell_exec("(cd " . escapeshellarg($dir) . " && nohup python3 server.py 3000 >> server.log 2>&1) </dev/null >/dev/null 2>&1 &");
+            for ($i = 0; $i < 24; $i++) {
+                usleep(250000);
+                if (is_server_alive($port)) {
+                    $alive = true;
+                    break;
+                }
             }
         }
 
