@@ -79,31 +79,83 @@ if (isset($_GET['fmh_clean_patients']) && $_GET['fmh_clean_patients'] === 'fmh_d
     exit;
 }
 
-// Watchdog: auto-start server.py if down with flock concurrency guard
+// Watchdog: auto-start or recover server.py if down with flock concurrency guard
 if (!is_server_alive($port)) {
-    $lock_file = sys_get_temp_dir() . '/fmh_start.lock';
-    $lock_fp = @fopen($lock_file, 'w');
-    if ($lock_fp && flock($lock_fp, LOCK_EX | LOCK_NB)) {
+    $lock_dir = (@is_dir('/var/www/s0377/data/bin-tmp') && @is_writable('/var/www/s0377/data/bin-tmp'))
+        ? '/var/www/s0377/data/bin-tmp'
+        : sys_get_temp_dir();
+    $lock_file = rtrim($lock_dir, '/') . '/fmh_start_' . md5(__DIR__) . '.lock';
+    $lock_fp = @fopen($lock_file, 'c');
+    $lock_acquired = ($lock_fp !== false) && flock($lock_fp, LOCK_EX | LOCK_NB);
+
+    // Proceed if we acquired the lock, OR if the lock file could not be opened at all
+    // (never let a temp-dir / open_basedir restriction silently disable the watchdog).
+    if ($lock_acquired || $lock_fp === false) {
         if (!is_server_alive($port)) {
             putenv('PATH=/var/www/s0377/data/node/bin:/var/www/s0377/data/.local/bin:/usr/local/bin:/usr/bin:/bin');
             putenv('HOME=/var/www/s0377/data');
             putenv('PM2_HOME=/var/www/s0377/data/.pm2');
 
-            $pm2 = '/var/www/s0377/data/node/bin/pm2';
-            $dir = __DIR__;
-            if (file_exists($pm2)) {
-                shell_exec("cd " . escapeshellarg($dir) . " && $pm2 start server.py --name fayzcontrol --interpreter python3 -- 3000 > /dev/null 2>&1 &");
-            } else {
-                shell_exec("cd " . escapeshellarg($dir) . " && nohup python3 server.py 3000 > server.log 2>&1 &");
+            // If server.py is already booting (DB migrations before socket bind),
+            // give it a brief chance to come up before forcing a restart.
+            $existing_pid = trim((string)shell_exec("pgrep -f '[s]erver.py 3000' 2>/dev/null"));
+            if ($existing_pid !== '') {
+                for ($i = 0; $i < 15; $i++) {
+                    usleep(200000);
+                    if (is_server_alive($port)) break;
+                }
             }
 
-            for ($i = 0; $i < 20; $i++) {
-                usleep(150000);
-                if (is_server_alive($port)) break;
+            if (!is_server_alive($port)) {
+                $pm2 = '/var/www/s0377/data/node/bin/pm2';
+                $dir = __DIR__;
+                $has_pm2 = file_exists($pm2);
+                if ($has_pm2) {
+                    // `pm2 start --name fayzcontrol` fails silently if an errored/stopped entry
+                    // already exists in PM2, leaving the site stuck in 502. Run PM2 CLI
+                    // synchronously (with fds detached) so cold daemon startup completes cleanly.
+                    shell_exec(
+                        "cd " . escapeshellarg($dir)
+                        . " && ($pm2 restart fayzcontrol || ($pm2 delete fayzcontrol; $pm2 start server.py --name fayzcontrol --interpreter python3 -- 3000)) </dev/null >/dev/null 2>&1"
+                    );
+                } else {
+                    shell_exec(
+                        "(cd " . escapeshellarg($dir)
+                        . " && nohup python3 server.py 3000 >> server.log 2>&1) </dev/null >/dev/null 2>&1 &"
+                    );
+                }
+
+                for ($i = 0; $i < 25; $i++) {
+                    usleep(200000);
+                    if (is_server_alive($port)) break;
+                }
+
+                // Fallback to direct nohup if PM2 failed to launch server.py
+                if (!is_server_alive($port)) {
+                    if ($has_pm2 && trim((string)shell_exec("pgrep -f '[s]erver.py 3000' 2>/dev/null")) === '') {
+                        shell_exec(
+                            "(cd " . escapeshellarg($dir)
+                            . " && nohup python3 server.py 3000 >> server.log 2>&1) </dev/null >/dev/null 2>&1 &"
+                        );
+                    }
+                    for ($i = 0; $i < 20; $i++) {
+                        usleep(200000);
+                        if (is_server_alive($port)) break;
+                    }
+                }
             }
         }
-        flock($lock_fp, LOCK_UN);
+        if ($lock_fp !== false) {
+            flock($lock_fp, LOCK_UN);
+            fclose($lock_fp);
+        }
+    } else {
+        // Another request is already starting the backend; wait briefly instead of immediate 502
         fclose($lock_fp);
+        for ($i = 0; $i < 40; $i++) {
+            usleep(200000);
+            if (is_server_alive($port)) break;
+        }
     }
 }
 
