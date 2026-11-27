@@ -12,9 +12,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/unified_header.css?v=8.3">
+  <link rel="stylesheet" href="css/unified_header.css?v=10.0">
+  <script src="js/theme_engine.js?v=10.0"></script>
 
   <style>
     /* Reuses the palette tokens defined in unified_header.css?v=7.1 so the screen
@@ -222,16 +223,15 @@
   </main>
 
   <script>
-    // Whoever reaches this page has signed out, timed out or not signed in,
-    // so the copies of patient records the doctor's page keeps in this
-    // browser go now. They stayed after logout, readable by the next person
-    // at a shared PC. All of it is on the server; identity always comes from
-    // /api/auth/session. HR, accounting and bed bookings still keep work in
-    // the browser only, so they are left until they are moved to the server.
+    // Scrub ALL client-side clinical, financial, HR, and bed caches on arrival at login
+    // (preserving only the UI shift preference `fmh_theme`).
     try {
-      ['FMH_ANAMNESIS_STORAGE_V2', 'FMH_PRESCRIPTIONS_STORAGE_V2', 'FMH_DAILY_NOTES_STORAGE_V2',
-       'fmh_active_doctor', 'fmh_active_user', 'fmh_user']
-        .forEach(k => localStorage.removeItem(k));
+      Object.keys(localStorage).forEach(k => {
+        if (k !== 'fmh_theme' && (/^FMH_/i.test(k) || /^fmh_/i.test(k))) {
+          localStorage.removeItem(k);
+        }
+      });
+      sessionStorage.clear();
     } catch (e) {}
 
     (function () {

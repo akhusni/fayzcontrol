@@ -42,8 +42,45 @@ window.FMH_Print = (function() {
     }
   }
 
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizePrintHtml(rawHtml) {
+    const tmpl = document.createElement('template');
+    tmpl.innerHTML = String(rawHtml || '');
+    const FORBIDDEN = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'APPLET', 'LINK', 'META', 'BASE', 'FORM']);
+    const walk = (root) => {
+      for (const node of Array.from(root.childNodes)) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          if (FORBIDDEN.has(node.tagName.toUpperCase())) {
+            node.remove();
+            continue;
+          }
+          for (const attr of Array.from(node.attributes)) {
+            const name = attr.name.toLowerCase();
+            const val = String(attr.value || '');
+            if (name.startsWith('on') || /^\s*(?:javascript|vbscript|data:text\/html)/i.test(val)) {
+              node.removeAttribute(attr.name);
+            }
+          }
+          walk(node);
+        }
+      }
+    };
+    walk(tmpl.content);
+    return tmpl.innerHTML;
+  }
+
   function getCommonHeader(docTitle, docId, docCategory = "RASMIY TIBBIY HUJJAT") {
-    const now = new Date();
+    const prof = window.FMH_ClinicProfile || {};
+    const addr = esc(prof.address || "Toshkent sh., Yunusobod t., Nurmakon ko'chasi 2A");
+    const phones = esc(prof.phone_display || "+998 71 209-99-10 / +998 90 372-03-03");
     return `
       <div class="fmh-doc-header">
         <div class="fmh-brand-left">
@@ -52,25 +89,23 @@ window.FMH_Print = (function() {
           </div>
           <div class="fmh-brand-text">
             <h1>FAYZ MEDICAL HOUSE</h1>
-            <div class="fmh-tagline">Ixtisoslashtirilgan Narkologiya & Psixiatriya Shifoxonasi</div>
+            <div class="fmh-tagline">Ixtisoslashtirilgan Narkologiya &amp; Psixiatriya Shifoxonasi</div>
             <div class="fmh-contacts">
-              Toshkent sh., Yunusobod t., Nurmakon ko'chasi 2A &nbsp;|&nbsp; 
-              Tel: +998 71 209 99 10 / +998 90 372 03 03 &nbsp;|&nbsp; Litsenziya №8472-FMH
+              ${addr} &nbsp;|&nbsp; Tel: ${phones}
             </div>
           </div>
         </div>
         <div class="fmh-header-badge-box">
-          <div class="fmh-doc-badge">${docTitle}</div>
-          <div class="fmh-doc-meta-sub">${docCategory}</div>
-          <div class="fmh-doc-id-pill">ID: ${docId || 'DOC-' + Date.now().toString().slice(-6)}</div>
+          <div class="fmh-doc-badge">${esc(docTitle)}</div>
+          <div class="fmh-doc-meta-sub">${esc(docCategory)}</div>
+          <div class="fmh-doc-id-pill">ID: ${esc(docId || 'DOC-' + Date.now().toString().slice(-6))}</div>
         </div>
       </div>`;
   }
 
   function getCommonAuthZone(roles = {}) {
-    const docName = roles.doctor || "—";
-    const headName = roles.head || "Qabulxona Mudiri";
-    const patientName = roles.patient || "Bemor / Vakil";
+    const docName = esc(roles.doctor || "—");
+    const patientName = esc(roles.patient || "Bemor / Vakil");
 
     return `
       <div class="fmh-auth-zone">
@@ -83,52 +118,48 @@ window.FMH_Print = (function() {
         <div class="fmh-official-stamp">
           <div>FAYZ MEDICAL</div>
           <div class="stamp-star">★ ★ ★</div>
-          <div>LITS. 8472-FMH</div>
+          <div>RASMIY MUHR</div>
           <div>TOSHKENT</div>
         </div>
 
         <div class="fmh-sign-box">
           <div class="fmh-sign-line"></div>
-          <div class="fmh-sign-title">${roles.patientTitle || "Bemor / Qonuniy Vakil"}</div>
+          <div class="fmh-sign-title">${esc(roles.patientTitle || "Bemor / Qonuniy Vakil")}</div>
           <div class="fmh-sign-name">${patientName}</div>
         </div>
       </div>`;
   }
 
   function getCommonFooter() {
-    const now = new Date();
+    const yr = new Date().getFullYear();
     return `
       <div class="fmh-doc-footer">
         <div class="fmh-legal-notice">
           Ushbu hujjat O'zbekiston Respublikasi "Fuqarolar sog'lig'ini saqlash to'g'risida"gi Qonuniga muvofiq 100% qat'iy tibbiy sir sifatida himoyalangan.
         </div>
         <div class="fmh-qr-badge">
-          <i class="fas fa-qrcode"></i> VERIFIED: FMH-2026-SECURE
+          <i class="fas fa-shield-halved"></i> FMH-${yr}
         </div>
       </div>`;
   }
 
   /**
-   * Print HTML Document via dedicated clean print window or in-page print-area
-   */
-  /**
-   * Print HTML Document via dedicated isolated iframe
-   * Guarantees 100% clean A4 print preview with zero parent-portal CSS interference.
+   * Print HTML Document via dedicated sandboxed iframe (scripts strictly disabled).
+   * Guarantees clean A4 print preview with zero XSS execution and zero parent CSS bleed.
    */
   function printDocument(innerHtml, docTitle = "FAYZ MEDICAL HOUSE", options = {}) {
     try {
       const isLandscape = Boolean(options && (options.landscape || options.orientation === 'landscape'));
       const pageSize = isLandscape ? 'A4 landscape' : 'A4 portrait';
 
-      // Remove any existing print iframe
       const oldFrame = document.getElementById('fmh-isolated-print-frame');
       if (oldFrame) {
         try { oldFrame.remove(); } catch(e) {}
       }
 
-      // Create new iframe placed off-screen for full rendering fidelity
       const iframe = document.createElement('iframe');
       iframe.id = 'fmh-isolated-print-frame';
+      iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
       iframe.style.position = 'fixed';
       iframe.style.left = '-9999px';
       iframe.style.top = '0';
@@ -139,15 +170,16 @@ window.FMH_Print = (function() {
       document.body.appendChild(iframe);
 
       const frameDoc = iframe.contentWindow.document;
-      const documentBody = innerHtml.includes('fmh-print-document')
-        ? innerHtml
-        : `<div class="fmh-print-document ${isLandscape ? 'is-landscape' : ''}"><div class="fmh-print-content">${innerHtml}</div></div>`;
+      const safeBody = sanitizePrintHtml(innerHtml);
+      const documentBody = safeBody.includes('fmh-print-document')
+        ? safeBody
+        : `<div class="fmh-print-document ${isLandscape ? 'is-landscape' : ''}"><div class="fmh-print-content">${safeBody}</div></div>`;
 
       const fullDocHtml = `<!DOCTYPE html>
 <html lang="uz">
 <head>
   <meta charset="UTF-8">
-  <title>${docTitle}</title>
+  <title>${esc(docTitle)}</title>
   <base href="${window.location.origin}/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1218,7 +1250,7 @@ window.FMH_Print = (function() {
       ${getCommonFooter()}
     `;
 
-    printDocument(html, `FMH_Kasallik_Tarixi_${patient.patient_code || patient.id || '2026'}`);
+    printDocument(html, `FMH_Kasallik_Tarixi_${patient.patient_code || patient.id || new Date().getFullYear()}`);
   }
 
   /**

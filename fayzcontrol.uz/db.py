@@ -126,9 +126,22 @@ class MySQLCursorWrapper:
 
     def _convert_sql(self, sql):
         converted_sql = sql.replace('?', '%s')
-        # Transparent function translation for standard datetime and inserts
-        converted_sql = re.sub(r"\bDATE\(\s*['\"]now['\"]\s*(?:,\s*['\"][^'\"]+['\"]\s*)?\)", 'CURDATE()', converted_sql, flags=re.IGNORECASE)
-        converted_sql = re.sub(r"\bDATETIME\(\s*['\"]now['\"]\s*(?:,\s*['\"][^'\"]+['\"]\s*)?\)", 'NOW()', converted_sql, flags=re.IGNORECASE)
+        # Transparent function translation for standard datetime and inserts.
+        # Preserve relative day modifiers like DATE('now', '-7 days') instead of silently dropping them.
+        def _repl_date_now(m):
+            mod = (m.group(1) or '').strip().lower()
+            if not mod or mod == 'localtime':
+                return 'CURDATE()'
+            dm = re.match(r'^([+-]?\d+)\s+days?$', mod)
+            if dm:
+                n = int(dm.group(1))
+                return f"DATE_ADD(CURDATE(), INTERVAL {n} DAY)" if n >= 0 else f"DATE_SUB(CURDATE(), INTERVAL {abs(n)} DAY)"
+            return 'CURDATE()'
+        converted_sql = re.sub(
+            r"\bDATE\(\s*['\"]now['\"]\s*(?:,\s*['\"]([^'\"]+)['\"]\s*)?\)",
+            _repl_date_now, converted_sql, flags=re.IGNORECASE
+        )
+        converted_sql = re.sub(r"\bDATETIME\(\s*['\"]now['\"]\s*(?:,\s*['\"]localtime['\"]\s*)?\)", 'NOW()', converted_sql, flags=re.IGNORECASE)
         converted_sql = re.sub(r'\bINSERT\s+OR\s+IGNORE\b', 'INSERT IGNORE', converted_sql, flags=re.IGNORECASE)
         converted_sql = re.sub(r'\bINSERT\s+OR\s+REPLACE\b', 'REPLACE', converted_sql, flags=re.IGNORECASE)
         if 'ON CONFLICT' in converted_sql.upper():
@@ -377,7 +390,19 @@ def find_booking_conflict(cur, bed_id, start_date, end_date, program_type=None,
                            DATE_ADD(a.start_date, INTERVAL 1 DAY))
           AND ? > a.start_date
     """
-    params = [room_id, str(start_date), str(end_date)]
+    # Clamp incoming stay to at least one night, matching the existing-stay clamp
+    # above so a same-day booking (start_date == end_date) cannot bypass conflict
+    # or whole-room exclusive locks.
+    eff_start = str(start_date)[:10]
+    eff_end = str(end_date)[:10]
+    try:
+        ds = datetime.strptime(eff_start, '%Y-%m-%d').date()
+        de = datetime.strptime(eff_end, '%Y-%m-%d').date()
+        if de <= ds:
+            eff_end = (ds + timedelta(days=1)).isoformat()
+    except Exception:
+        pass
+    params = [room_id, eff_start, eff_end]
     if exclude_admission_id:
         sql += " AND a.id != ?"
         params.append(exclude_admission_id)
@@ -441,6 +466,15 @@ def admit_patient(conn, patient_id, bed_id, attending_doctor_id, program_type,
 
         if b_status in ('cleaning', 'maintenance', 'out_of_service'):
             return False, f"O'rin ({bed_code}) hozirda band yoki tozalash/ta'mirlash holatida ({b_status})!"
+
+        # 0.0 Validate date ordering before locking or booking
+        try:
+            d_start = datetime.strptime(str(start_date)[:10], '%Y-%m-%d').date()
+            d_end = datetime.strptime(str(planned_end_date)[:10], '%Y-%m-%d').date()
+        except Exception:
+            return False, "Yotqizish yoki chiqish sanasi noto'g'ri formatda (YYYY-MM-DD)."
+        if d_end < d_start:
+            return False, "Rejalashtirilgan chiqish sanasi kirish sanasidan oldin bo'lishi mumkin emas."
 
         # 0.1 Concurrent Double-Booking Race Condition Guard.
         # The bed's own dates and the whole-room rule are one question, so they
@@ -612,7 +646,11 @@ def transfer_patient_bed(conn, admission_id, new_bed_id, transfer_date, transfer
             item_id = old_item['id'] if isinstance(old_item, dict) or hasattr(old_item, 'keys') else old_item[0]
             orig_name = old_item['service_name'] if isinstance(old_item, dict) or hasattr(old_item, 'keys') else old_item[1]
             raw_prev_start = old_item['service_start_date'] if isinstance(old_item, dict) or hasattr(old_item, 'keys') else old_item[2]
-            d_prev_start = datetime.strptime(str(raw_prev_start), '%Y-%m-%d').date()
+            d_prev_start = datetime.strptime(str(raw_prev_start)[:10], '%Y-%m-%d').date()
+
+            if t_date < d_prev_start:
+                return False, (f"Ko'chirish sanasi ({transfer_date}) oxirgi palata segmenti boshlanishidan "
+                               f"({d_prev_start.isoformat()}) oldin bo'lishi mumkin emas.")
 
             # Same-day room switch: avoid 1+5=6 inflation when transferred on the arrival date
             if t_date == d_prev_start:
@@ -990,7 +1028,7 @@ SELECT
     inv.payment_status,
     COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id = inv.id AND payment_method IN ('cash', 'cash_register')), 0.00) AS paid_cash,
     COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id = inv.id AND payment_method = 'terminal'), 0.00) AS paid_terminal,
-    COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id = inv.id AND payment_method IN ('card_transfer', 'payme_click')), 0.00) AS paid_card_online,
+    COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id = inv.id AND payment_method IN ('card_transfer', 'payme_click', 'bank_wire')), 0.00) AS paid_card_online,
     inv.created_at
 FROM invoices inv
 LEFT JOIN admissions a ON inv.admission_id = a.id
@@ -1249,23 +1287,21 @@ def ensure_building_2_rooms(conn):
             except Exception as e_col:
                 print(f"[!] Note adding rooms.building_number: {e_col}")
 
-        # 2. Seed Building 2 rooms (5 rooms)
+        # 2. Seed Building 2 rooms (5 rooms) — INSERT IGNORE so admin edits persist across restarts
         b2_rooms = [
-            ('ROOM-B2-04', 2, 1, '4', '2-Bino 4-Xona (2 o\'\'rinli)', 'standard_ward', 2),
-            ('ROOM-B2-05', 2, 1, '5', '2-Bino 5-Xona (3 o\'\'rinli)', 'standard_ward', 3),
-            ('ROOM-B2-01', 2, 2, '1', '2-Bino 1-Xona (VIP 1 o\'\'rinli)', 'vip_ward', 1),
-            ('ROOM-B2-02', 2, 2, '2', '2-Bino 2-Xona (2 o\'\'rinli)', 'standard_ward', 2),
-            ('ROOM-B2-03', 2, 2, '3', '2-Bino 3-Xona (2 o\'\'rinli)', 'standard_ward', 2),
+            ('ROOM-B2-04', 2, 1, '4', "2-Bino 4-Xona (2 o'rinli)", 'standard_ward', 2),
+            ('ROOM-B2-05', 2, 1, '5', "2-Bino 5-Xona (3 o'rinli)", 'standard_ward', 3),
+            ('ROOM-B2-01', 2, 2, '1', "2-Bino 1-Xona (VIP 1 o'rinli)", 'vip_ward', 1),
+            ('ROOM-B2-02', 2, 2, '2', "2-Bino 2-Xona (2 o'rinli)", 'standard_ward', 2),
+            ('ROOM-B2-03', 2, 2, '3', "2-Bino 3-Xona (2 o'rinli)", 'standard_ward', 2),
         ]
         for rid, bldg, fl, rnum, rname, rtype, cap in b2_rooms:
             cur.execute("""
-                INSERT INTO rooms (id, building_number, floor_number, room_number, room_name_uz, room_type, total_capacity, is_active)
+                INSERT IGNORE INTO rooms (id, building_number, floor_number, room_number, room_name_uz, room_type, total_capacity, is_active)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-                ON DUPLICATE KEY UPDATE building_number = VALUES(building_number), floor_number = VALUES(floor_number),
-                                        room_name_uz = VALUES(room_name_uz), total_capacity = VALUES(total_capacity)
             """, (rid, bldg, fl, rnum, rname, rtype, cap))
 
-        # 3. Seed Building 2 beds (10 beds)
+        # 3. Seed Building 2 beds (10 beds) — INSERT IGNORE so customized rates persist across restarts
         b2_beds = [
             ('BED-B2-4A', 'ROOM-B2-04', 'B2-4A', 'standard', 720000.0),
             ('BED-B2-4B', 'ROOM-B2-04', 'B2-4B', 'standard', 720000.0),
@@ -1280,9 +1316,8 @@ def ensure_building_2_rooms(conn):
         ]
         for bid, rid, bcode, btype, rate in b2_beds:
             cur.execute("""
-                INSERT INTO beds (id, room_id, bed_code, bed_type, default_daily_rate, status)
+                INSERT IGNORE INTO beds (id, room_id, bed_code, bed_type, default_daily_rate, status)
                 VALUES (?, ?, ?, ?, ?, 'operational')
-                ON DUPLICATE KEY UPDATE default_daily_rate = VALUES(default_daily_rate)
             """, (bid, rid, bcode, btype, rate))
 
         conn.commit()
@@ -1308,12 +1343,9 @@ def ensure_prescription_diluent_column(conn):
             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'prescriptions' AND COLUMN_NAME = 'diluent'
         """)
         if not cur.fetchone():
-            try:
-                cur.execute("ALTER TABLE prescriptions ADD COLUMN diluent VARCHAR(255) NULL AFTER dosage")
-                conn.commit()
-                print("[+] prescriptions.diluent column added.")
-            except Exception as e_col:
-                print(f"[!] Note adding prescriptions.diluent: {e_col}")
+            cur.execute("ALTER TABLE prescriptions ADD COLUMN diluent VARCHAR(255) NULL AFTER dosage")
+            conn.commit()
+            print("[+] prescriptions.diluent column added.")
         _prescription_diluent_checked = True
     except Exception as e:
         print(f"[!] ensure_prescription_diluent_column notice: {e}")
@@ -1324,15 +1356,16 @@ def list_patient_dossiers(conn, patient_id=None, limit=200):
     List patient dossiers, optionally filtered by patient_id.
     """
     ensure_patient_dossiers_table(conn)
+    safe_limit = max(1, min(int(limit or 200), 1000))
     cur = conn.cursor()
     if patient_id:
-        cur.execute("""
-            SELECT * FROM patient_dossiers 
+        cur.execute(f"""
+            SELECT * FROM patient_dossiers
             WHERE patient_id = %s OR patient_code = %s
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC LIMIT {safe_limit}
         """, (patient_id, patient_id))
     else:
-        cur.execute("SELECT * FROM patient_dossiers ORDER BY created_at DESC LIMIT 200")
+        cur.execute(f"SELECT * FROM patient_dossiers ORDER BY created_at DESC LIMIT {safe_limit}")
     return [dict(r) for r in cur.fetchall()]
 
 
@@ -1597,7 +1630,7 @@ def discharge_patient(conn, admission_id, actual_end_date, discharge_summary=Non
         cur = conn.cursor()
         d_discharge = datetime.strptime(str(actual_end_date), '%Y-%m-%d').date()
 
-        cur.execute("SELECT patient_id, bed_id, status, start_date FROM admissions WHERE id = ?", (admission_id,))
+        cur.execute("SELECT patient_id, bed_id, status, start_date, planned_end_date FROM admissions WHERE id = ?", (admission_id,))
         adm = cur.fetchone()
         if not adm:
             return False, f"Qabul (ID: {admission_id}) topilmadi."
@@ -1607,7 +1640,9 @@ def discharge_patient(conn, admission_id, actual_end_date, discharge_summary=Non
             return False, f"Ushbu qabul allaqachon yakunlangan yoki faol emas (holati: {curr_status})."
 
         raw_adm_start = adm['start_date'] if isinstance(adm, dict) or hasattr(adm, 'keys') else adm[3]
+        raw_planned_end = adm['planned_end_date'] if isinstance(adm, dict) or hasattr(adm, 'keys') else adm[4]
         d_adm_start = datetime.strptime(str(raw_adm_start)[:10], '%Y-%m-%d').date()
+        d_planned_end = datetime.strptime(str(raw_planned_end)[:10], '%Y-%m-%d').date() if raw_planned_end else None
         if d_discharge < d_adm_start:
             return False, f"Chiqarish sanasi ({d_discharge}) yotqizish sanasidan ({d_adm_start}) oldin bo'lishi mumkin emas."
 
@@ -1629,27 +1664,39 @@ def discharge_patient(conn, admission_id, actual_end_date, discharge_summary=Non
             WHERE invoice_id = ? AND item_type = 'bed_stay' AND service_start_date > ?
         """, (inv_id, actual_end_date))
 
-        # 3. Locate the latest remaining bed_stay segment and clamp
+        # 3. Locate remaining bed_stay segments; prune a 0-day same-day transferred segment when an earlier segment exists
         cur.execute("""
             SELECT id, service_name, service_start_date FROM invoice_items 
             WHERE invoice_id = ? AND item_type = 'bed_stay' 
-            ORDER BY id DESC LIMIT 1
+            ORDER BY id DESC
         """, (inv_id,))
-        latest_item = cur.fetchone()
+        remaining_items = cur.fetchall() or []
+
+        if len(remaining_items) > 1:
+            top = remaining_items[0]
+            top_id = top['id'] if isinstance(top, dict) or hasattr(top, 'keys') else top[0]
+            top_raw_start = top['service_start_date'] if isinstance(top, dict) or hasattr(top, 'keys') else top[2]
+            top_start = datetime.strptime(str(top_raw_start)[:10], '%Y-%m-%d').date() if top_raw_start else d_adm_start
+            if d_discharge <= top_start:
+                cur.execute("DELETE FROM invoice_items WHERE id = ?", (top_id,))
+                remaining_items = remaining_items[1:]
+
+        latest_item = remaining_items[0] if remaining_items else None
 
         if latest_item:
             item_id = latest_item['id'] if isinstance(latest_item, dict) or hasattr(latest_item, 'keys') else latest_item[0]
             orig_name = latest_item['service_name'] if isinstance(latest_item, dict) or hasattr(latest_item, 'keys') else latest_item[1]
             raw_start = latest_item['service_start_date'] if isinstance(latest_item, dict) or hasattr(latest_item, 'keys') else latest_item[2]
 
-            d_start = datetime.strptime(str(raw_start), '%Y-%m-%d').date()
+            d_start = datetime.strptime(str(raw_start)[:10], '%Y-%m-%d').date() if raw_start else d_adm_start
 
             if d_discharge < d_start:
-                # Discharge occurred prior to this segment's start date: delete it
                 cur.execute("DELETE FROM invoice_items WHERE id = ?", (item_id,))
             else:
                 actual_days = max(1, (d_discharge - d_start).days)
-                updated_name = f"{orig_name} (Muddatidan oldin chiqarildi)"
+                is_early = bool(d_planned_end and d_discharge < d_planned_end)
+                suffix = " (Muddatidan oldin chiqarildi)" if is_early else " (Chiqarildi)"
+                updated_name = orig_name if suffix in str(orig_name) else f"{orig_name}{suffix}"
                 cur.execute("""
                     UPDATE invoice_items 
                     SET service_end_date = ?,

@@ -373,7 +373,7 @@ const esc = (v) => String(v == null ? '' : v)
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `sanitar-pill-btn ${State.selectedSanitar === san.full_name ? 'active' : ''}`;
-      btn.innerHTML = `<i class="fas fa-broom"></i> ${san.name}`;
+      btn.innerHTML = `<i class="fas fa-broom"></i> ${esc(san.name)}`;
       btn.onclick = () => selectSanitar(san.full_name);
       container.appendChild(btn);
     });
@@ -751,20 +751,20 @@ const esc = (v) => String(v == null ? '' : v)
 
     if (fromSelect) {
       fromSelect.innerHTML = shifts.map(s => `
-        <option value="${s.date}">${s.date} (${s.weekday.slice(0, 4)}) — ${s.sanitar_primary.split(' ')[0]}</option>
+        <option value="${esc(s.date)}">${esc(s.date)} (${esc(s.weekday.slice(0, 4))}) — ${esc((s.sanitar_primary || '').split(' ')[0])}</option>
       `).join('');
     }
 
     if (toSelect) {
       toSelect.innerHTML = shifts.map(s => `
-        <option value="${s.date}">${s.date} (${s.weekday.slice(0, 4)}) — ${s.sanitar_primary.split(' ')[0]}</option>
+        <option value="${esc(s.date)}">${esc(s.date)} (${esc(s.weekday.slice(0, 4))}) — ${esc((s.sanitar_primary || '').split(' ')[0])}</option>
       `).join('');
       if (shifts.length > 5) toSelect.selectedIndex = 5;
     }
 
     if (staffSelect) {
       staffSelect.innerHTML = SANITARKAS.map(s => `
-        <option value="${s.full_name}">${s.name} (${s.full_name})</option>
+        <option value="${esc(s.full_name)}">${esc(s.name)} (${esc(s.full_name)})</option>
       `).join('');
     }
   }
@@ -872,7 +872,7 @@ const esc = (v) => String(v == null ? '' : v)
     msg += `------------------------------------\n\n`;
 
     const filtered = State.selectedSanitar === 'all'
-      ? shifts.slice(0, 15)
+      ? shifts
       : shifts.filter(s => (s.sanitar_primary === State.selectedSanitar || s.sanitar_secondary === State.selectedSanitar));
 
     filtered.forEach(s => {
@@ -882,7 +882,7 @@ const esc = (v) => String(v == null ? '' : v)
       msg += `   🩺 Shifokor: ${s.doctor_name}\n\n`;
     });
 
-    msg += `\n📞 Aloqa: +998 71 209-99-10\n📍 Yunusobod, Nurmakon ko'chasi 2A`;
+    msg += `\n📞 Aloqa: +998 71 209-99-10 / +998 90 372-03-03\n📍 Toshkent sh., Yunusobod t., Nurmakon ko'chasi 2A`;
 
     navigator.clipboard.writeText(msg).then(() => {
       notify("✅ Telegram uchun navbatchilik jadvali nusxalandi!", "success");
@@ -1158,6 +1158,36 @@ const esc = (v) => String(v == null ? '' : v)
     if (btnSaveSwap) btnSaveSwap.onclick = executeShiftSwap;
   }
 
+  function exportRosterExcel() {
+    const shifts = ensureMonthShifts(State.currentYear, State.currentMonth);
+    const monthLabel = `${State.currentYear}-${pad(State.currentMonth)}`;
+    const rows = shifts.map(s => ({
+      'Sana': s.date,
+      'Hafta kuni': s.weekday,
+      'Sanitarka (Asosiy)': s.sanitar_primary || '—',
+      'Sanitarka (Qo\'shimcha)': s.sanitar_secondary || '—',
+      'Hamshira': s.nurse_name || '—',
+      'Shifokor': s.doctor_name || '—'
+    }));
+    if (window.XLSX) {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Navbatchilik');
+      XLSX.writeFile(wb, `FMH_Navbatchilik_${monthLabel}.xlsx`);
+      notify('Navbatchilik jadvali Excel fayliga yuklab olindi!', 'success');
+      return;
+    }
+    const headers = Object.keys(rows[0] || {});
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] || '').replace(/"/g, '""')}"`).join(','))].join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `FMH_Navbatchilik_${monthLabel}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    notify('Navbatchilik jadvali CSV fayliga yuklab olindi!', 'success');
+  }
+
   // Expose to window for inline onclick handlers
   window.FMH_DutySchedule = {
     prevMonth,
@@ -1172,6 +1202,7 @@ const esc = (v) => String(v == null ? '' : v)
     closeSwapModal,
     executeShiftSwap,
     copyTelegramRoster,
+    exportRosterExcel,
     updatePrintSheet,
     printDutySchedule
   };

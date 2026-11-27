@@ -8,6 +8,7 @@ marked 'is_clinic_account' by the owner.
 """
 
 import datetime as _dt
+import math
 import re
 from collections import OrderedDict
 
@@ -28,12 +29,36 @@ METHOD_MAP_TO_ACC = {
     'online': 'payme_click'
 }
 
+EXPENSE_ACC_CATEGORIES = frozenset({
+    'operational_expense', 'salary', 'maintenance', 'equipment',
+    'rent', 'utilities', 'food', 'other_expense'
+})
+INCOME_ACC_CATEGORIES = frozenset({
+    'other_income', 'patient_inpatient', 'patient_outpatient', 'emergency_call'
+})
+
+
+def _parse_bool_flag(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    return str(val or '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _acc_category_for(txn_type, raw_cat):
+    if txn_type == 'expense':
+        return raw_cat if raw_cat in EXPENSE_ACC_CATEGORIES else 'operational_expense'
+    return raw_cat if raw_cat in INCOME_ACC_CATEGORIES else 'other_income'
+
 
 def _acc_source_for(acc_method):
     if acc_method in ('cash', 'cash_register'):
         return 'kassa'
     if acc_method == 'terminal':
         return 'terminal_bank'
+    if acc_method in ('payme_click', 'card_transfer'):
+        return 'click_payme_merchant'
     return 'main_bank_account'
 
 
@@ -75,13 +100,25 @@ def ensure_schema(conn):
             except Exception:
                 pass
 
-        try:
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_owner_atx_time ON owner_accounting_transactions (transaction_time);")
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_owner_atx_type ON owner_accounting_transactions (transaction_type);")
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_owner_atx_clinic ON owner_accounting_transactions (is_clinic_account);")
-            cur.execute("CREATE INDEX IF NOT EXISTS idx_owner_atx_created ON owner_accounting_transactions (created_at);")
-        except Exception:
-            pass
+        for idx_name, idx_col in (
+            ('idx_owner_atx_time', 'transaction_time'),
+            ('idx_owner_atx_type', 'transaction_type'),
+            ('idx_owner_atx_clinic', 'is_clinic_account'),
+            ('idx_owner_atx_created', 'created_at'),
+        ):
+            try:
+                cur.execute("""
+                    SELECT COUNT(*) AS n FROM information_schema.STATISTICS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME = 'owner_accounting_transactions'
+                      AND INDEX_NAME = ?
+                """, (idx_name,))
+                row = cur.fetchone()
+                cnt = (row['n'] if isinstance(row, dict) or hasattr(row, 'keys') else row[0]) if row else 0
+                if not cnt:
+                    cur.execute(f"CREATE INDEX {idx_name} ON owner_accounting_transactions ({idx_col})")
+            except Exception:
+                pass
         conn.commit()
         _schema_checked = True
     except Exception as e:
@@ -93,7 +130,7 @@ def generate_owner_trx_id(cur):
     today_str = _dt.date.today().strftime('%Y%m%d')
     prefix = f"OWN-{today_str}"
     cur.execute(
-        "SELECT id FROM owner_accounting_transactions WHERE id LIKE ? ORDER BY id DESC LIMIT 1",
+        "SELECT id FROM owner_accounting_transactions WHERE id LIKE ? ORDER BY LENGTH(id) DESC, id DESC LIMIT 1",
         (f"{prefix}-%",)
     )
     row = cur.fetchone()
@@ -112,7 +149,7 @@ def generate_accounting_trx_id(cur):
     """Generate unique ID for accounting_transactions: TRX-OWN-YYYY-XXXX."""
     prefix = f"TRX-OWN-{_dt.date.today().year}"
     cur.execute(
-        "SELECT id FROM accounting_transactions WHERE id LIKE ? ORDER BY id DESC LIMIT 1",
+        "SELECT id FROM accounting_transactions WHERE id LIKE ? ORDER BY LENGTH(id) DESC, id DESC LIMIT 1",
         (f"{prefix}-%",)
     )
     row = cur.fetchone()
@@ -168,14 +205,16 @@ def create_transaction(conn, data, actor_username='owner'):
     if txn_type not in ('income', 'expense'):
         return None, "Operatsiya turi noto'g'ri (faqat 'income' yoki 'expense' bo'lishi mumkin).", 'transaction_type'
 
+    if isinstance(data.get('amount'), bool):
+        return None, "Summa raqam bo'lishi kerak.", 'amount'
     try:
         raw_amt = str(data.get('amount') or '').replace(' ', '').replace(',', '.')
         amount = round(float(raw_amt), 2)
     except (ValueError, TypeError):
         amount = 0.0
 
-    if amount <= 0:
-        return None, "Summa 0 dan katta bo'lishi kerak.", 'amount'
+    if not math.isfinite(amount) or amount <= 0 or amount > 10_000_000_000:
+        return None, "Summa 0 dan katta chekli raqam bo'lishi kerak.", 'amount'
 
     dest = (data.get('destination_or_source') or data.get('destination') or data.get('source') or '').strip()
     if not dest:
@@ -209,44 +248,48 @@ def create_transaction(conn, data, actor_username='owner'):
         txn_time = _dt.datetime.now()
 
     notes = (data.get('notes') or '').strip() or None
-    is_clinic_acc = 1 if data.get('is_clinic_account') in (True, 1, '1', 'true', 'True') else 0
+    is_clinic_acc = 1 if _parse_bool_flag(data.get('is_clinic_account')) else 0
 
     cur = conn.cursor()
     trx_id = generate_owner_trx_id(cur)
     linked_acc_id = None
 
-    # If marked "klinika hisobidan", book into main accounting_transactions
-    if is_clinic_acc:
-        linked_acc_id = generate_accounting_trx_id(cur)
-        acc_method = METHOD_MAP_TO_ACC.get(method, 'cash')
-        acc_source = _acc_source_for(acc_method)
-        acc_category = category if category in ('operational_expense', 'salary', 'maintenance', 'equipment', 'rent', 'utilities', 'food', 'other_expense', 'other_income') else ('operational_expense' if txn_type == 'expense' else 'other_income')
-        acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
-        if len(acc_desc) > 500:
-            acc_desc = acc_desc[:497] + '...'
+    try:
+        # If marked "klinika hisobidan", book into main accounting_transactions
+        if is_clinic_acc:
+            linked_acc_id = generate_accounting_trx_id(cur)
+            acc_method = METHOD_MAP_TO_ACC.get(method, 'cash')
+            acc_source = _acc_source_for(acc_method)
+            acc_category = _acc_category_for(txn_type, category)
+            acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
+            if len(acc_desc) > 500:
+                acc_desc = acc_desc[:497] + '...'
+
+            cur.execute("""
+                INSERT INTO accounting_transactions
+                (id, transaction_type, category, amount, payment_method, account_source,
+                 description, transaction_date, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                linked_acc_id, txn_type, acc_category, amount, acc_method, acc_source,
+                acc_desc, txn_time.strftime('%Y-%m-%d'), txn_time.strftime('%Y-%m-%d %H:%M:%S')
+            ))
 
         cur.execute("""
-            INSERT INTO accounting_transactions
-            (id, transaction_type, category, amount, payment_method, account_source,
-             description, transaction_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO owner_accounting_transactions
+            (id, transaction_type, amount, category, destination_or_source, reason,
+             payment_method, transaction_time, is_clinic_account, linked_accounting_trx_id,
+             recorded_by_user, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            linked_acc_id, txn_type, acc_category, amount, acc_method, acc_source,
-            acc_desc, txn_time.strftime('%Y-%m-%d'), txn_time.strftime('%Y-%m-%d %H:%M:%S')
+            trx_id, txn_type, amount, category, dest, reason,
+            method, txn_time.strftime('%Y-%m-%d %H:%M:%S'), is_clinic_acc, linked_acc_id,
+            actor_username, notes
         ))
-
-    cur.execute("""
-        INSERT INTO owner_accounting_transactions
-        (id, transaction_type, amount, category, destination_or_source, reason,
-         payment_method, transaction_time, is_clinic_account, linked_accounting_trx_id,
-         recorded_by_user, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        trx_id, txn_type, amount, category, dest, reason,
-        method, txn_time.strftime('%Y-%m-%d %H:%M:%S'), is_clinic_acc, linked_acc_id,
-        actor_username, notes
-    ))
-    conn.commit()
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
     return get_transaction_by_id(conn, trx_id), None, None
 
@@ -275,11 +318,13 @@ def update_transaction(conn, trx_id, data):
     # Amount
     amt = ex['amount']
     if 'amount' in data:
+        if isinstance(data['amount'], bool):
+            return None, "Summa noto'g'ri kiritildi.", 400
         try:
             raw_amt = str(data['amount']).replace(' ', '').replace(',', '.')
             amt = round(float(raw_amt), 2)
-            if amt <= 0:
-                return None, "Summa 0 dan katta bo'lishi kerak.", 400
+            if not math.isfinite(amt) or amt <= 0 or amt > 10_000_000_000:
+                return None, "Summa 0 dan katta chekli raqam bo'lishi kerak.", 400
             updates.append("amount = ?")
             params.append(amt)
         except (ValueError, TypeError):
@@ -357,61 +402,62 @@ def update_transaction(conn, trx_id, data):
     is_clinic = was_clinic
 
     if 'is_clinic_account' in data:
-        is_clinic = bool(data['is_clinic_account'])
+        is_clinic = _parse_bool_flag(data['is_clinic_account'])
         if is_clinic != was_clinic:
             updates.append("is_clinic_account = ?")
             params.append(1 if is_clinic else 0)
 
     # Synchronize linked accounting_transactions
-    if was_clinic and not is_clinic:
-        # User unchecked "klinika hisobidan" -> delete from accounting_transactions
-        if linked_acc_id:
-            cur.execute("DELETE FROM accounting_transactions WHERE id = ?", (linked_acc_id,))
-        updates.append("linked_accounting_trx_id = ?")
-        params.append(None)
-    elif not was_clinic and is_clinic:
-        # User checked "klinika hisobidan" -> create new in accounting_transactions
-        new_linked_id = generate_accounting_trx_id(cur)
-        acc_method = METHOD_MAP_TO_ACC.get(pm, 'cash')
-        acc_source = _acc_source_for(acc_method)
-        acc_category = cat if cat in ('operational_expense', 'salary', 'maintenance', 'equipment', 'rent', 'utilities', 'food', 'other_expense', 'other_income') else ('operational_expense' if tt == 'expense' else 'other_income')
-        acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
-        if len(acc_desc) > 500:
-            acc_desc = acc_desc[:497] + '...'
+    try:
+        if was_clinic and not is_clinic:
+            if linked_acc_id:
+                cur.execute("DELETE FROM accounting_transactions WHERE id = ?", (linked_acc_id,))
+            updates.append("linked_accounting_trx_id = ?")
+            params.append(None)
+        elif not was_clinic and is_clinic:
+            new_linked_id = generate_accounting_trx_id(cur)
+            acc_method = METHOD_MAP_TO_ACC.get(pm, 'cash')
+            acc_source = _acc_source_for(acc_method)
+            acc_category = _acc_category_for(tt, cat)
+            acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
+            if len(acc_desc) > 500:
+                acc_desc = acc_desc[:497] + '...'
 
-        cur.execute("""
-            INSERT INTO accounting_transactions
-            (id, transaction_type, category, amount, payment_method, account_source,
-             description, transaction_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            new_linked_id, tt, acc_category, amt, acc_method, acc_source,
-            acc_desc, txn_time_str[:10], txn_time_str
-        ))
-        updates.append("linked_accounting_trx_id = ?")
-        params.append(new_linked_id)
-    elif is_clinic and linked_acc_id:
-        # Already linked, update details in accounting_transactions
-        acc_method = METHOD_MAP_TO_ACC.get(pm, 'cash')
-        acc_source = _acc_source_for(acc_method)
-        acc_category = cat if cat in ('operational_expense', 'salary', 'maintenance', 'equipment', 'rent', 'utilities', 'food', 'other_expense', 'other_income') else ('operational_expense' if tt == 'expense' else 'other_income')
-        acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
-        if len(acc_desc) > 500:
-            acc_desc = acc_desc[:497] + '...'
+            cur.execute("""
+                INSERT INTO accounting_transactions
+                (id, transaction_type, category, amount, payment_method, account_source,
+                 description, transaction_date, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                new_linked_id, tt, acc_category, amt, acc_method, acc_source,
+                acc_desc, txn_time_str[:10], txn_time_str
+            ))
+            updates.append("linked_accounting_trx_id = ?")
+            params.append(new_linked_id)
+        elif is_clinic and linked_acc_id:
+            acc_method = METHOD_MAP_TO_ACC.get(pm, 'cash')
+            acc_source = _acc_source_for(acc_method)
+            acc_category = _acc_category_for(tt, cat)
+            acc_desc = f"Klinika hisobidan (Egasi): {dest} — {reason}"
+            if len(acc_desc) > 500:
+                acc_desc = acc_desc[:497] + '...'
 
-        cur.execute("""
-            UPDATE accounting_transactions
-            SET transaction_type = ?, amount = ?, category = ?, payment_method = ?,
-                account_source = ?, description = ?, transaction_date = ?
-            WHERE id = ?
-        """, (
-            tt, amt, acc_category, acc_method, acc_source, acc_desc, txn_time_str[:10], linked_acc_id
-        ))
+            cur.execute("""
+                UPDATE accounting_transactions
+                SET transaction_type = ?, amount = ?, category = ?, payment_method = ?,
+                    account_source = ?, description = ?, transaction_date = ?
+                WHERE id = ?
+            """, (
+                tt, amt, acc_category, acc_method, acc_source, acc_desc, txn_time_str[:10], linked_acc_id
+            ))
 
-    if updates:
-        params.append(trx_id)
-        cur.execute(f"UPDATE owner_accounting_transactions SET {', '.join(updates)} WHERE id = ?", tuple(params))
-        conn.commit()
+        if updates:
+            params.append(trx_id)
+            cur.execute(f"UPDATE owner_accounting_transactions SET {', '.join(updates)} WHERE id = ?", tuple(params))
+            conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
     return get_transaction_by_id(conn, trx_id), None, 200
 

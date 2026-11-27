@@ -646,6 +646,7 @@ window.FMH_Reception = (function () {
     setValue('tab-count-apts', todayApts.length);
     setValue('tab-count-calls', newCalls.length);
     setValue('directory-count', totalPatientsCount);
+    setValue('directory-panel-count', totalPatientsCount);
   }
 
   function setValue(id, val) {
@@ -2422,15 +2423,18 @@ window.FMH_Reception = (function () {
     if (!modal) return;
     const summaryEl = document.getElementById('success-admission-summary');
     if (summaryEl) {
+      const displayName = esc(data.name || data.patient_name || '—');
+      const displayLoc = esc(data.bedId || data.bed_id || data.service_type || 'Statsionar');
+      const displayId = esc(admId || data.id || '—');
       summaryEl.innerHTML = `
         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-          <span>Bemor:</span><strong>${data.name || data.patient_name || '—'}</strong>
+          <span>Bemor:</span><strong>${displayName}</strong>
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-          <span>Xizmat / Karavot:</span><strong>${data.bedId || data.service_type || 'Statsionar'}</strong>
+          <span>Xizmat / Karavot:</span><strong>${displayLoc}</strong>
         </div>
         <div style="display:flex; justify-content:space-between;">
-          <span>Qabul / Kvitansiya ID:</span><span class="font-mono" style="color:#0ea5e9;">#${admId || data.id || '—'}</span>
+          <span>Qabul / Kvitansiya ID:</span><span class="font-mono" style="color:#0ea5e9;">#${displayId}</span>
         </div>
       `;
     }
@@ -2503,7 +2507,13 @@ window.FMH_Reception = (function () {
     const phoneInput = document.getElementById('intake-patient-phone');
     const phone = (phoneInput?.value || '').trim();
 
-    if (!lastName || !firstName) {
+    const isAnonEarly = Boolean(document.getElementById('intake-anon-check')?.checked || State.intake?.isAnonymous);
+    if (window.FMH_Session && !window.FMH_Session.can('reception', 'write')) {
+      showToast('Sizda qabulni rasmiylashtirish huquqi yo\'q (faqat ko\'rish rejimi)', 'warning');
+      return;
+    }
+
+    if (!isAnonEarly && (!lastName || !firstName)) {
       if (!name) {
         showToast('Iltimos, bemor familiyasi va ismini kiriting', 'error');
         goToWizardStep(1);
@@ -2514,7 +2524,7 @@ window.FMH_Reception = (function () {
     }
 
     const digits = phone.replace(/\D/g, '');
-    if (digits.length < 12 && digits.length !== 9) {
+    if (!isAnonEarly && digits.length < 12 && digits.length !== 9) {
       showToast('Iltimos, telefon raqamini to\'liq kiriting (+998 -- --- -- --)', 'error');
       goToWizardStep(1);
       phoneInput?.focus();
@@ -2565,15 +2575,11 @@ window.FMH_Reception = (function () {
           document.getElementById('intake-days')?.focus();
           return;
         }
-        // Auto-select first available bed if none clicked
+        // Require explicit bed selection — never silently assign an arbitrary bed
         if (!State.intake.selectedBed) {
-          const avail = (State.beds || []).find(b => (b.system_bed_status || b.status) === 'available');
-          if (avail) {
-            selectBed(avail.bed_id, avail.default_daily_rate || rate);
-          } else {
-            showToast('Hozirda bo\'sh karavotlar mavjud emas', 'error');
-            return;
-          }
+          showToast('Iltimos, 3-qadamda bo\'sh palata va karavotni qo\'lda tanlang!', 'warning');
+          goToWizardStep(3);
+          return;
         }
 
         const bedId = State.intake.selectedBed || null;
@@ -2680,9 +2686,9 @@ window.FMH_Reception = (function () {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            patient_name: name,
-            patient_phone: phone,
-            is_anonymous: 0,
+            patient_name: isAnon ? 'Anonim Bemor' : name,
+            patient_phone: isAnon ? '' : phone,
+            is_anonymous: isAnon ? 1 : 0,
             birth_date: birthDate,
             gender: gender,
             doctor_id: doctorId,
@@ -2731,14 +2737,25 @@ window.FMH_Reception = (function () {
         endD.setDate(endD.getDate() + courseDays);
         const endDateStr = endD.toISOString().slice(0, 10);
 
+        const payMethodLabels = {
+          cash: 'Naqd pul',
+          card: 'Karta / Terminal',
+          terminal: 'Karta / Terminal',
+          online: 'Online (Click / Payme)',
+          payme_click: 'Online (Click / Payme)',
+          bank_wire: 'Bank o\'tkazmasi',
+          mixed: 'Aralash'
+        };
+        const rawPayMethod = document.getElementById('intake-pay-method')?.value || 'cash';
+
         const outSlipData = {
           id: aptData.id,
-          name,
-          patient_name: name,
-          phone,
-          patient_phone: phone,
+          name: isAnon ? 'Anonim Bemor' : name,
+          patient_name: isAnon ? 'Anonim Bemor' : name,
+          phone: isAnon ? '' : phone,
+          patient_phone: isAnon ? '' : phone,
           birth_date: birthDate ? formatDate(birthDate) : '',
-          is_anonymous: false,
+          is_anonymous: isAnon,
           service_type: 'outpatient',
           program: outProgram,
           program_label: programLabel,
@@ -2752,7 +2769,7 @@ window.FMH_Reception = (function () {
           end_date: formatDate(endDateStr),
           doctor_name: doctorName,
           referral_label: referralLabel,
-          pay_method_label: document.getElementById('intake-pay-method')?.value === 'card' ? 'Karta / Terminal' : 'Naqd pul',
+          pay_method_label: payMethodLabels[rawPayMethod] || rawPayMethod,
           bed_id: 'Qatnov (Ambulator)',
           notes
         };
@@ -2777,9 +2794,9 @@ window.FMH_Reception = (function () {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            patient_name: name,
-            patient_phone: phone,
-            is_anonymous: 0,
+            patient_name: isAnon ? 'Anonim Bemor' : name,
+            patient_phone: isAnon ? '' : phone,
+            is_anonymous: isAnon ? 1 : 0,
             birth_date: birthDate,
             gender: gender,
             doctor_id: doctorId,
@@ -2812,6 +2829,8 @@ window.FMH_Reception = (function () {
           showToast(`✓ Konsultatsiya muvaffaqiyatli rasmiylashtirildi! Bemor shifokor kabinetiga biriktirildi (${name}). Hisob ochildi — to'lov kassada.`, 'success');
         }
         document.getElementById('intake-form')?.reset();
+        State.intake.selectedBed = null;
+        goToWizardStep(1);
         await loadApiData();
         renderKPIs();
         renderRecentWalkIns();
@@ -3182,7 +3201,7 @@ window.FMH_Reception = (function () {
     if (!isAnon && !name) { showToast('Bemor ismini kiriting', 'error'); return; }
     if (!State.apt.selectedDoctorId) { showToast('Shifokorni tanlang', 'error'); return; }
 
-    const aptId = randomId('APT-2026');
+    const aptId = randomId(`APT-${new Date().getFullYear()}`);
     const newApt = {
       id: aptId,
       doctor_id: State.apt.selectedDoctorId,
@@ -3430,7 +3449,7 @@ window.FMH_Reception = (function () {
       }
     } else {
       const newCall = {
-        id: randomId('CALL-2026'),
+        id: randomId(`CALL-${new Date().getFullYear()}`),
         caller_name: name || 'Noma\'lum',
         caller_phone: phone,
         call_time: callTime || new Date().toISOString(),
@@ -3511,15 +3530,16 @@ window.FMH_Reception = (function () {
       let bedDisplay = '—';
       let progDisplay = '—';
 
+      const canWriteRec = !!(window.FMH_Session && window.FMH_Session.can('reception', 'write'));
       if (admission) {
         statusPill = '<span class="status-pill pill-admitted">Yotmoqda</span>';
-        bedDisplay = `<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--primary-light);">${admission.bed_code || admission.bed_id}</span>`;
-        progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${programName(admission.program_type)}</span>`;
+        bedDisplay = `<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--primary-light);">${esc(admission.bed_code || admission.bed_id)}</span>`;
+        progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${esc(programName(admission.program_type))}</span>`;
       } else if (apt) {
         if (apt.service_type === 'outpatient') {
           statusPill = '<span class="status-pill" style="background:rgba(16,185,129,0.18);color:#10b981;border:1px solid rgba(16,185,129,0.3);">Ambulator</span>';
           bedDisplay = '<span style="font-size:0.75rem;color:#10b981;font-weight:600;">Qatnov</span>';
-          progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${programName(apt.program_type || 'ambulator_1')}</span>`;
+          progDisplay = `<span class="status-pill pill-new" style="font-size:0.63rem;">${esc(programName(apt.program_type || 'ambulator_1'))}</span>`;
         } else {
           statusPill = '<span class="status-pill" style="background:rgba(99,102,241,0.18);color:#818cf8;border:1px solid rgba(99,102,241,0.3);">Konsultatsiya</span>';
           bedDisplay = '<span style="font-size:0.75rem;color:#818cf8;font-weight:600;">Kabinet</span>';
@@ -3530,24 +3550,25 @@ window.FMH_Reception = (function () {
       }
 
       return `<tr>
-        <td><span class="patient-code-cell">${p.patient_code || '—'}</span></td>
-        <td class="patient-name-cell">${p.full_name || 'Anonim'}</td>
-        <td><span style="font-family:var(--font-mono);font-size:0.78rem;">${p.phone || '—'}</span></td>
-        <td>${formatDate(p.created_at)}</td>
+        <td><span class="patient-code-cell">${esc(p.patient_code || '—')}</span></td>
+        <td class="patient-name-cell">${esc(p.full_name || 'Anonim')}</td>
+        <td><span style="font-family:var(--font-mono);font-size:0.78rem;">${esc(p.phone || '—')}</span></td>
+        <td>${esc(formatDate(p.created_at))}</td>
         <td>${bedDisplay}</td>
         <td>${progDisplay}</td>
         <td>${statusPill}</td>
         <td>
           <div style="display:flex;gap:0.3rem;">
-            <button class="btn-portal btn-outline-portal" style="padding:3px 7px;font-size:0.68rem;" onclick="window.FMH_Reception.viewPatientDossier('${p.id}')" title="Dossier"><i class="fas fa-folder-open"></i></button>
-            <button class="btn-portal btn-primary-portal" style="padding:3px 7px;font-size:0.68rem;" onclick="window.FMH_Reception.printPatientReceipt('${p.id}')" title="Kvitansiya"><i class="fas fa-print"></i></button>
-            <button class="btn-portal btn-danger-portal" style="padding:3px 7px;font-size:0.68rem;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);" onclick="window.FMH_Reception.deletePatient('${p.id}')" title="O'chirish"><i class="fas fa-trash-alt"></i></button>
+            <button class="btn-portal btn-outline-portal" style="padding:3px 7px;font-size:0.68rem;" onclick="window.FMH_Reception.viewPatientDossier('${esc(p.id)}')" title="Dossier"><i class="fas fa-folder-open"></i></button>
+            <button class="btn-portal btn-primary-portal" style="padding:3px 7px;font-size:0.68rem;" onclick="window.FMH_Reception.printPatientReceipt('${esc(p.id)}')" title="Kvitansiya"><i class="fas fa-print"></i></button>
+            ${canWriteRec ? `<button class="btn-portal btn-danger-portal" style="padding:3px 7px;font-size:0.68rem;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);" onclick="window.FMH_Reception.deletePatient('${esc(p.id)}')" title="O'chirish"><i class="fas fa-trash-alt"></i></button>` : ''}
           </div>
         </td>
       </tr>`;
     }).join('');
 
     setValue('directory-count', rows.length);
+    setValue('directory-panel-count', rows.length);
   }
 
   async function deletePatient(patientId) {
@@ -3591,10 +3612,11 @@ window.FMH_Reception = (function () {
   function buildOfflinePatients() {
     const walkIns = State.data.walk_ins || [];
     const homeVisits = State.data.home_visits || [];
+    const yr = new Date().getFullYear();
     return [
       ...walkIns.map((w, i) => ({
         id: 'PAT-OFF-' + i,
-        patient_code: 'FMH-2026-' + String(1000 + i).padStart(4, '0'),
+        patient_code: `FMH-${yr}-` + String(1000 + i).padStart(4, '0'),
         full_name: w.is_anonymous ? 'Anonim Bemor' : w.patient_name,
         phone: w.patient_phone,
         created_at: `${w.date}T${w.time}:00`,
@@ -3602,7 +3624,7 @@ window.FMH_Reception = (function () {
       })),
       ...homeVisits.map((h, i) => ({
         id: 'PAT-HV-' + i,
-        patient_code: 'FMH-2026-HV-' + String(i + 1).padStart(3, '0'),
+        patient_code: `FMH-${yr}-HV-` + String(i + 1).padStart(3, '0'),
         full_name: h.client_name,
         phone: h.client_phone,
         created_at: h.requested_at,
@@ -3788,22 +3810,23 @@ window.FMH_Reception = (function () {
     let bedId = '';
 
     if (serviceType === 'inpatient') {
-      days = parseInt(val('intake-days'), 10) || 7;
-      rate = parseFloat(val('intake-daily-rate')) || 720000;
+      days = parseInt(val('intake-days'), 10) || 0;
+      const progIn = val('intake-program-select') || 'statsionar_shared';
+      rate = parseFloat(val('intake-daily-rate')) || listedRate(progIn) || 0;
       discount = parseFloat(val('intake-discount')) || 0;
       bedId = State.intake.selectedBed || '';
     } else if (serviceType === 'outpatient') {
-      days = parseInt(val('intake-outpatient-days'), 10) || 1;
+      days = parseInt(val('intake-outpatient-days'), 10) || 0;
       const prog = val('intake-program-select');
-      rate = parseFloat(val('intake-outpatient-fee')) || listedRate(prog && prog.includes('ambulator') ? prog : 'ambulator_1');
+      rate = parseFloat(val('intake-outpatient-fee')) || listedRate(prog && prog.includes('ambulator') ? prog : 'ambulator_1') || 0;
       discount = 0;
       bedId = 'Qatnov (Ambulator)';
     } else if (serviceType === 'consultation') {
       days = 1;
-      rate = parseFloat(val('intake-consultation-fee')) || listedRate('consultation');
+      rate = parseFloat(val('intake-consultation-fee')) || listedRate('consultation') || 0;
       discount = 0;
-      const consultTime = val('intake-consultation-time') || '10:00';
-      bedId = `Konsultatsiya kabineti (${consultTime})`;
+      const consultTime = val('intake-consultation-time');
+      bedId = consultTime ? `Konsultatsiya kabineti (${consultTime})` : 'Konsultatsiya kabineti';
     }
 
     const startDate = val('intake-start-date') || todayStr();
@@ -3997,32 +4020,11 @@ window.FMH_Reception = (function () {
   // THEME ENGINE
   // ============================================================
   function applyTheme(theme) {
-    if (window.FMH_Theme) {
-      window.FMH_Theme.set(theme);
-      return;
-    }
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.className = `reception-portal ${theme}-mode`;
-    localStorage.setItem('fmh_theme', theme);
-
-    const btn = document.getElementById('reception-theme-toggle');
-    if (btn) {
-      if (theme === 'day') {
-        btn.innerHTML = '<i class="fas fa-moon" style="color: #6366f1;"></i> <span>Tungi</span>';
-      } else {
-        btn.innerHTML = '<i class="fas fa-sun" style="color: #fbbf24;"></i> <span>Kunduzgi</span>';
-      }
-    }
+    if (window.FMH_Theme) window.FMH_Theme.set(theme);
   }
 
   function toggleTheme() {
-    if (window.FMH_Theme) {
-      return window.FMH_Theme.toggle();
-    }
-    const current = localStorage.getItem('fmh_theme') || 'night';
-    const next = current === 'day' ? 'night' : 'day';
-    applyTheme(next);
-    showToast(next === 'day' ? '☀️ Kunduzgi rejim yoqildi' : '🌙 Tungi rejim yoqildi', 'info');
+    if (window.FMH_Theme) return window.FMH_Theme.toggle();
   }
 
   // ============================================================
@@ -4089,9 +4091,10 @@ window.FMH_Reception = (function () {
 
 // Boot & Real-Time Sync Listeners
 document.addEventListener('DOMContentLoaded', () => {
-  const saved = localStorage.getItem('fmh_theme') || 'night';
-  window.FMH_Reception.applyTheme(saved);
-  window.FMH_Reception.init();
+  const waitSess = (window.FMH_Session && window.FMH_Session.ready) ? window.FMH_Session.ready : Promise.resolve(null);
+  waitSess.finally(() => {
+    window.FMH_Reception.init();
+  });
 });
 
 // Another tab changed something the ward cares about, so re-read it from the

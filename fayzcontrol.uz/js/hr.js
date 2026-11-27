@@ -194,20 +194,8 @@
       console.warn('API and staff fetch failed, checking local storage...', e);
     }
 
-    if (!hrLoaded) {
-      const localData = localStorage.getItem(STORAGE_KEY);
-      if (localData) {
-        try {
-          // Attendance is the server's (POST /api/hr/attendance); an old
-          // browser copy must never be shown as if it were recorded.
-          const cached = JSON.parse(localData);
-          delete cached.attendance_records;
-          populateState(cached);
-        } catch (e) {
-          console.warn('Failed to parse local HR DB:', e);
-        }
-      }
-    }
+    // Purge any stale legacy HR cache (server is single source of truth)
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
 
     // The roster always comes from the server, whatever happened above.
     await loadDutyRoster();
@@ -230,17 +218,8 @@
     State.attendance = data.attendance_records || [];
   }
 
-  // Offline cache of the staff list only (used when /api/hr/data is
-  // unreachable). Roster, tariffs, payroll and attendance are never cached
-  // here: attendance used to live only in this cache, so it never reached
-  // the database and was lost on another computer.
   function saveToLocalStorage() {
-    const payload = {
-      facility_info: State.facility,
-      brigades: State.brigades,
-      staff: State.staff
-    };
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) { /* storage full or blocked */ }
+    // HR staff, roster, attendance and payroll live exclusively in MySQL.
   }
 
   // ==========================================================================
@@ -2141,10 +2120,10 @@
       }
     }
 
-    // 2. Update Duty Tariff via POST /api/settings/pricing if applicable
+    // 2. Update Duty Tariff via dedicated POST /api/hr/duty-tariffs (accessible to hr_manager & duty:write)
     if (newTariff !== null && !isNaN(newTariff) && newTariff >= 0 && dutyKey) {
       try {
-        const pricingRes = await fetch('/api/settings/pricing', {
+        const pricingRes = await fetch('/api/hr/duty-tariffs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

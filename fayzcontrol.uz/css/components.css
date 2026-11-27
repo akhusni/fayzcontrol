@@ -1,0 +1,414 @@
+/* ==========================================================================
+   FAYZ MEDICAL HOUSE — CLINICAL UI COMPONENT PRIMITIVES
+   Zero-!important accessible modals, confirmation dialogs, toasts, cards,
+   buttons, badges, forms, tables, and allergy safety strips.
+   ========================================================================== */
+
+@keyframes fmhFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fmhScaleIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Confirmation Dialog (FMH_ConfirmDialog / fmhConfirm) ---------- */
+.fmh-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: var(--modal-backdrop);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  transition: opacity 0.15s ease;
+  animation: fmhFadeIn 0.14s ease;
+}
+
+.fmh-confirm-card {
+  width: min(460px, 100%);
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  animation: fmhScaleIn 0.16s ease;
+}
+
+.fmh-confirm-icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.fmh-confirm-icon-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.fmh-confirm-icon-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
+.fmh-confirm-icon-primary,
+.fmh-confirm-icon-info {
+  background: var(--primary-bg);
+  color: var(--primary);
+  border: 1px solid var(--border-glow);
+}
+
+.fmh-confirm-title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--heading-color);
+}
+
+.fmh-confirm-message {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  width: 100%;
+  text-align: left;
+}
+
+.fmh-confirm-message strong,
+.fmh-confirm-message b {
+  color: var(--text-primary);
+}
+
+.fmh-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.fmh-confirm-btn {
+  flex: 1 1 auto;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-main);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.fmh-confirm-btn-cancel {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.fmh-confirm-btn-cancel:hover {
+  background: var(--bg-panel-hover);
+}
+
+.fmh-confirm-btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.fmh-confirm-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.fmh-confirm-btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.fmh-confirm-btn-danger:hover {
+  filter: brightness(1.06);
+}
+
+/* ---------- Clinical Allergy Alert Strip ---------- */
+.fmh-allergy-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-left: 4px solid var(--danger);
+  color: var(--danger-text);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.fmh-allergy-strip i {
+  color: var(--danger);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* ---------- Standard Buttons ---------- */
+.fmh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.fmh-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.fmh-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fmh-btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.fmh-btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #ffffff;
+}
+
+.fmh-btn-success {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.fmh-btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.fmh-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.fmh-btn-ghost:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.fmh-btn-sm {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+}
+
+/* ---------- Cards & KPI Stat Tiles ---------- */
+.fmh-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.fmh-card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fmh-card-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--heading-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fmh-card-body {
+  padding: 18px;
+}
+
+.fmh-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.fmh-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fmh-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fmh-kpi-value {
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--heading-color);
+  line-height: 1.15;
+}
+
+.fmh-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Semantic Badges ---------- */
+.fmh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.73rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.fmh-badge-success { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+.fmh-badge-warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
+.fmh-badge-danger  { background: var(--danger-bg);  color: var(--danger-text);  border-color: var(--danger-border); }
+.fmh-badge-info    { background: var(--info-bg);    color: var(--info-text);    border-color: var(--info-border); }
+.fmh-badge-primary { background: var(--primary-bg); color: var(--primary);      border-color: var(--border-glow); }
+.fmh-badge-muted   { background: var(--bg-subtle);  color: var(--text-muted);   border-color: var(--border-subtle); }
+
+/* ---------- Responsive Tables ---------- */
+.fmh-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--table-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.fmh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.fmh-table th {
+  text-align: left;
+  padding: 11px 14px;
+  background: var(--table-th-bg);
+  color: var(--table-th-color);
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--table-border);
+  white-space: nowrap;
+}
+
+.fmh-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--table-border);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.fmh-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.fmh-table tbody tr:hover {
+  background: var(--table-tr-hover);
+}
+
+/* ---------- Form Controls ---------- */
+.fmh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fmh-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.fmh-input,
+.fmh-select,
+.fmh-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 0.87rem;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.fmh-input:focus,
+.fmh-select:focus,
+.fmh-textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--ring-focus);
+  outline: none;
+}
+
+/* Read-only mode helper applied by FMH_Session for unauthorized write roles */
+.fmh-readonly-hidden {
+  display: none;
+}

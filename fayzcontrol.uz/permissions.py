@@ -130,8 +130,7 @@ ROLES = {
     'pharmacist': {
         'label': 'Farmatsevt',
         'permissions': ['pharmacy', 'warehouse', 'doctors:read', 'crm:read'],
-        # The hub, until a dedicated dispensing page exists.
-        'home': '/superpage.html',
+        'home': '/warehouse.html',
     },
 
     # Ward supervision: beds, transfers, sanitation.
@@ -239,6 +238,9 @@ API_RULES = [
     ('/api/reception/walk-ins',       'reception',  'read'),
     ('/api/reception/data',           'reception',  'read'),
 
+    # --- kitchen / dietary board ------------------------------------------
+    ('/api/kitchen/diet',             'kitchen',    'read'),
+
     # --- money ------------------------------------------------------------
     # The stock. Anything under /api/warehouse not special-cased in
     # authorize_warehouse() below needs the warehouse module, so a route added
@@ -273,6 +275,7 @@ API_RULES = [
     ('/api/hr/attendance',            'hr',         None),
     ('/api/hr/data',                  'hr',         'read'),
     # Read-only; also open to the PAYROLL_READERS below.
+    ('/api/hr/duty-tariffs',          'duty',       'write'),
     ('/api/hr/payroll',               'hr',         None),
     ('/api/hr',                       'hr',         None),
     ('/api/duty-schedule',            'duty',       None),
@@ -281,7 +284,6 @@ API_RULES = [
 
     # --- user administration ---------------------------------------------
     ('/api/users',                    'admin',      None),
-    ('/api/admin/clean-patient-data', 'admin',      'write'),
     # The audit trail viewer. Read-only (there is no write route): it shows
     # who changed what, so it is for administrators only.
     ('/api/audit',                    'admin',      None),
@@ -293,6 +295,7 @@ API_RULES = [
 # writes to the owning module above.
 API_READ_EXEMPT = {
     '/api/settings/pricing',
+    '/api/settings/clinic-profile',
     '/api/staff',
     '/api/doctors',
     '/api/duty-schedule',

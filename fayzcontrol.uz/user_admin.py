@@ -210,6 +210,8 @@ def build_new_user(body, users, cur, caller=None):
 
     uid = _clean_text(body.get('id'), 64)
     if uid:
+        if not re.match(r'^[A-Za-z0-9._-]+$', uid):
+            return None, None, ("ID faqat lotin harflari, raqamlar, '.', '_' va '-' dan iborat bo'lishi kerak", 'id')
         if find(users, uid):
             return None, None, ("Bu ID band", 'id')
     else:
@@ -270,7 +272,7 @@ def apply_update(target, body, caller, users, cur):
             why = protection_reason(target, caller, users, 'demote')
             if why:
                 return None, (why, 'role', 403)
-            if role == 'superadmin' and not caller_is_superadmin(caller):
+            if grants_user_admin(role, None) and not caller_is_superadmin(caller):
                 return None, (ELEVATION_DENIED, 'role', 403)
             updates['role'] = role
     if 'is_active' in body:

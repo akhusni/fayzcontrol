@@ -58,6 +58,7 @@ _EXPENSE_CATEGORY = {
     'pharmacy_restock': 'medicine',
     'nutrition': 'food',
     'food_catering': 'food',
+    'food': 'food',
     'rent': 'rent',
     'utilities': 'utilities',
     'equipment': 'equipment',
@@ -115,14 +116,16 @@ def _patients_for_invoices(cur, invoice_ids):
         return {}
     marks = ', '.join('?' for _ in invoice_ids)
     cur.execute(f"""
-        SELECT i.id AS invoice_id, p.full_name, p.patient_code
+        SELECT i.id AS invoice_id,
+               COALESCE(p.full_name, ap.patient_name) AS full_name,
+               p.patient_code
         FROM invoices i
         LEFT JOIN admissions a ON a.id = i.admission_id
         LEFT JOIN appointments ap ON ap.id = i.appointment_id
-        JOIN patients p ON p.id = COALESCE(a.patient_id, ap.patient_id)
+        LEFT JOIN patients p ON p.id = COALESCE(a.patient_id, ap.patient_id)
         WHERE i.id IN ({marks})
     """, tuple(invoice_ids))
-    return {r['invoice_id']: (r['full_name'] or r['patient_code']) for r in cur.fetchall()}
+    return {r['invoice_id']: (r['full_name'] or r['patient_code'] or '') for r in cur.fetchall()}
 
 
 def _ledger(cur, start, end):
@@ -239,13 +242,17 @@ def summary(conn, start, end):
     # started count; their figure is still the full stay's unpaid balance.
     # A desk visit (consultation, outpatient course) is billed on its day.
     cur.execute("""
-        SELECT i.id AS invoice_id, i.balance_due, p.full_name, p.patient_code,
+        SELECT i.id AS invoice_id, i.balance_due,
+               COALESCE(p.full_name, ap.patient_name) AS full_name,
+               p.patient_code,
                COALESCE(a.start_date, ap.appointment_date) AS start_date
         FROM invoices i
         LEFT JOIN admissions a ON a.id = i.admission_id
         LEFT JOIN appointments ap ON ap.id = i.appointment_id
-        JOIN patients p ON p.id = COALESCE(a.patient_id, ap.patient_id)
+        LEFT JOIN patients p ON p.id = COALESCE(a.patient_id, ap.patient_id)
         WHERE i.balance_due > 0 AND i.payment_status IN ('unpaid', 'partial')
+          AND COALESCE(a.status, 'active') != 'cancelled'
+          AND COALESCE(ap.status, 'scheduled') != 'cancelled'
           AND COALESCE(a.start_date, ap.appointment_date) <= CURDATE()
         ORDER BY i.balance_due DESC
     """)

@@ -46,7 +46,17 @@ def same_person(staff_name, roster_name):
     a, b = _norm_name(staff_name), _norm_name(roster_name)
     if not a or not b:
         return True
-    return a == b or a.startswith(b) or b.startswith(a)
+    if a == b:
+        return True
+    ta, tb = set(a.split()), set(b.split())
+    # Exact token-set match handles "First Last" vs "Last First"; subset match
+    # requires at least 2 tokens (e.g. "First Last" inside "First Last Patronymic")
+    # so a single surname never ambiguously matches multiple relatives.
+    if ta == tb:
+        return True
+    if (len(ta) >= 2 and ta.issubset(tb)) or (len(tb) >= 2 and tb.issubset(ta)):
+        return True
+    return False
 
 
 def build_payroll(month, staff_rows, shifts, tariffs, bonuses=None):
@@ -61,8 +71,14 @@ def build_payroll(month, staff_rows, shifts, tariffs, bonuses=None):
     if bonuses is None:
         bonuses = {}
     year, mon = int(month[:4]), int(month[5:7])
-    month_shifts = [s for s in shifts
-                    if isinstance(s, dict) and str(s.get('date') or '').startswith(month + '-')]
+    # Deduplicate by shift date (last entry wins) so duplicate roster dates are never double-paid.
+    shifts_by_date = {}
+    for s in shifts:
+        if isinstance(s, dict):
+            d = str(s.get('date') or '').strip()
+            if d.startswith(month + '-'):
+                shifts_by_date[d] = s
+    month_shifts = list(shifts_by_date.values())
 
     by_id = {str(r['id']): r for r in staff_rows}
     counts = {}
@@ -91,16 +107,17 @@ def build_payroll(month, staff_rows, shifts, tariffs, bonuses=None):
     for row in staff_rows:
         sid = str(row['id'])
         duty_counts = counts.get(sid, {})
-        bonus = float(bonuses.get(sid) or 0.0)
+        bonus = round(float(bonuses.get(sid) or 0.0), 2)
         active = bool(int(row.get('is_active') if row.get('is_active') is not None else 1))
         if not active and not duty_counts and not bonus:
             continue
-        base = float(row.get('salary_base') or 0)
-        duty_pay = sum(float(tariffs.get(k) or 0) * n for k, n in duty_counts.items())
-        gross = base + duty_pay + bonus
+        # Inactive/terminated staff receive only earned trailing shifts/bonuses, never full monthly base salary.
+        base = round(float(row.get('salary_base') or 0), 2) if active else 0.0
+        duty_pay = round(sum(float(tariffs.get(k) or 0) * n for k, n in duty_counts.items()), 2)
+        gross = round(base + duty_pay + bonus, 2)
         income_tax = round(gross * INCOME_TAX_RATE)
         pension = round(gross * PENSION_RATE)
-        net = gross - income_tax - pension
+        net = round(gross - income_tax - pension, 2)
         lines.append({
             'staff_id': sid,
             'full_name': row.get('full_name') or '',
@@ -117,12 +134,12 @@ def build_payroll(month, staff_rows, shifts, tariffs, bonuses=None):
             'deductions': income_tax + pension,
             'net': net,
         })
-        totals['base'] += base
-        totals['duty'] += duty_pay
-        totals['bonus'] += bonus
-        totals['gross'] += gross
-        totals['deductions'] += income_tax + pension
-        totals['net'] += net
+        totals['base'] = round(totals['base'] + base, 2)
+        totals['duty'] = round(totals['duty'] + duty_pay, 2)
+        totals['bonus'] = round(totals['bonus'] + bonus, 2)
+        totals['gross'] = round(totals['gross'] + gross, 2)
+        totals['deductions'] = round(totals['deductions'] + income_tax + pension, 2)
+        totals['net'] = round(totals['net'] + net, 2)
 
     return {
         'month': month,

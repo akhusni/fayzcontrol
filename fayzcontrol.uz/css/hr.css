@@ -3,7 +3,7 @@
    Theme: Midnight Luxury Medical / Deep Space & High-Tech Indigo / Emerald / Cyan
    ========================================================================== */
 
-:root, [data-theme="night"], [data-theme="dark"], body.night-mode, body.dark-mode {
+[data-theme="night"], [data-theme="dark"], body.night-mode, body.dark-mode {
   --bg-main: #070d1e;
   --bg-card: #0e172e;
   --bg-card-hover: #142244;

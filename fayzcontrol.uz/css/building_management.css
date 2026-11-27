@@ -2,7 +2,7 @@
    Fayz Medical House - Facility & Bed Management Stylesheet (14 Beds: 4 on F1, 10 on F2)
    ========================================================================== */
 
-:root, [data-theme="night"], [data-theme="dark"], body.night-mode, body.dark-mode {
+[data-theme="night"], [data-theme="dark"], body.night-mode, body.dark-mode {
   --bg-deep: #030812;
   --bg-surface: #061328;
   --bg-panel: #0a1b33;

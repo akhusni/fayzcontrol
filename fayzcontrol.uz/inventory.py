@@ -1702,7 +1702,7 @@ def _record_expense(cur, rec, lines, total, staff_id, account_source_fn):
     """
     method = rec['payment_method']
     source = account_source_fn(method) if account_source_fn else 'kassa'
-    trx_id = _gen_id(cur, 'accounting_transactions', 'TRX-MED-2026')
+    trx_id = _gen_id(cur, 'accounting_transactions', f'TRX-MED-{_dt.date.today().year}')
     names = ', '.join(sorted({ln['item_name'] for ln in lines}))
     parts = [f"Ombor kirimi {rec['id']}: {names}"]
     if rec.get('supplier_name'):

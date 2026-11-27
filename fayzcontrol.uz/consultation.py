@@ -309,7 +309,11 @@ def clean_intake(body):
                 'risk_to_self': RISK_LEVELS,
                 'risk_to_others': RISK_LEVELS,
             }[name]
-            value = (str(raw).strip().lower() if raw else allowed[0])
+            # Never invent clinical assessments ('none' risk or 'voluntary' basis) when omitted.
+            if raw in (None, ''):
+                values[name] = None
+                continue
+            value = str(raw).strip().lower()
             if value not in allowed:
                 return None, f"'{name}' qiymati noto'g'ri. Ruxsat etilgan: {', '.join(allowed)}."
             values[name] = value
@@ -324,13 +328,17 @@ def clean_intake(body):
             for item in raw:
                 if not isinstance(item, dict):
                     return None, f"'{name}' ichidagi har bir yozuv obyekt bo'lishi kerak."
-                if not (item.get('substance') or '').strip():
+                sub_name = str(item.get('substance') or '').strip()
+                if not sub_name:
                     return None, "Har bir modda uchun nomi ko'rsatilishi shart."
+                raw_last_use = str(item.get('last_use_date') or '').strip()[:10]
+                if raw_last_use and not re.match(r'^\d{4}-\d{2}-\d{2}$', raw_last_use):
+                    return None, "Oxirgi qabul sanasi YYYY-MM-DD formatida bo'lishi kerak."
                 entry = {
-                    'substance': str(item.get('substance')).strip()[:128],
+                    'substance': sub_name[:128],
                     'age_first_use': item.get('age_first_use'),
                     'peak_daily_amount': str(item.get('peak_daily_amount') or '')[:128],
-                    'last_use_date': str(item.get('last_use_date') or '')[:10],
+                    'last_use_date': raw_last_use,
                     'route': str(item.get('route') or '')[:64],
                 }
                 if entry['age_first_use'] not in (None, ''):
@@ -434,6 +442,9 @@ def _mirror_to_medical_history(conn, consultation_id, patient_id, doctor_id, val
                                      values.get('other_medical')])) or None,
             psychiatric, values.get('working_diagnosis'), values.get('icd10_code'),
         ))
+        # Sync documented drug allergies to master patients.medical_allergies so nurse rounds see them immediately.
+        if allergies:
+            cur.execute("UPDATE patients SET medical_allergies = ? WHERE id = ?", (str(allergies)[:500], patient_id))
     except Exception as e:
         # The consultation itself is the record of truth; a failed mirror is
         # worth knowing about but must not lose the doctor's work.
@@ -656,7 +667,7 @@ def waiting_queue(conn, doctor_id=None):
         WHERE a.status IN ('pending', 'confirmed')
           AND (a.patient_id IS NULL OR NOT EXISTS (
                 SELECT 1 FROM consultations c
-                WHERE c.appointment_id = a.id
+                WHERE c.appointment_id = a.id AND COALESCE(c.status, 'final') = 'final'
           ))
     """
     params = []

@@ -985,7 +985,7 @@
     if (window.FMH_Toast) {
       window.FMH_Toast(msg, type);
     } else {
-      alert(msg);
+      console.warn('[owner_accounting]', type, msg);
     }
   }
 

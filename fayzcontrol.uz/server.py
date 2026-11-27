@@ -8,6 +8,7 @@ Enforces real-time relational integrity, autonomous triggers, and live KPI views
 import http.server
 import socketserver
 import json
+import math
 import os
 import re
 import urllib.parse
@@ -136,6 +137,11 @@ def enquiry_rate_ok(bucket, ip, per_hour, per_day=None):
     now = datetime.datetime.now()
     key = (bucket, ip)
     with _ENQUIRY_LOCK:
+        # Evict stale keys periodically so rotated spoofed/transient IPs cannot leak memory unboundedly
+        if len(_ENQUIRY_HITS) > 2000:
+            stale_keys = [k for k, ts in _ENQUIRY_HITS.items() if not any((now - t).total_seconds() < 86400 for t in ts)]
+            for sk in stale_keys:
+                _ENQUIRY_HITS.pop(sk, None)
         hits = [t for t in _ENQUIRY_HITS.get(key, [])
                 if (now - t).total_seconds() < 86400]
         last_hour = sum(1 for t in hits if (now - t).total_seconds() < 3600)
@@ -529,16 +535,33 @@ def parse_birth_and_gender(body):
 
 
 def validate_amount(raw, field="Summa", allow_negative=False, maximum=10_000_000_000):
-    """Money must be a number, and within a sane bound."""
+    """Money must be a finite number (not bool, NaN, or Inf) within a sane bound."""
+    if isinstance(raw, bool):
+        return None, f"{field} raqam bo'lishi kerak."
     try:
         value = float(raw)
     except Exception:
         return None, f"{field} raqam bo'lishi kerak."
+    if not math.isfinite(value):
+        return None, f"{field} haqiqiy chekli raqam bo'lishi kerak."
     if not allow_negative and value < 0:
         return None, f"{field} manfiy bo'lishi mumkin emas."
     if abs(value) > maximum:
         return None, f"{field} juda katta."
     return value, None
+
+
+# Official clinic metadata — single source of truth for all print headers & PDFs.
+# Address: Yunusobod, Nurmakon 2A. License numbers intentionally omitted per owner policy.
+CLINIC_PROFILE = {
+    'name': 'FAYZ MEDICAL HOUSE',
+    'subtitle': 'Narkologiya, Psixiatriya va Statsionar Reabilitatsiya Klinikasi',
+    'address': "Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A",
+    'phones': ['+998 71 209-99-10', '+998 90 372-03-03'],
+    'phone_display': '+998 71 209-99-10 | +998 90 372-03-03',
+    'domain': 'fayzcontrol.uz',
+    'license': '',
+}
 
 
 # HR-only staff fields (see db.STAFF_HR_COLUMNS). The lists match the options
@@ -962,17 +985,20 @@ _PATIENT_HISTORY_PROBES = (('inventory_dispensings', 'patient_id'), ('inventory_
 _RX_HISTORY_PROBES = (('inventory_dispensings', 'prescription_id'),)
 
 
-def new_patient_ids(cur, id_prefix='PAT-2026'):
+def new_patient_ids(cur, id_prefix=None):
     """
     A free (id, patient_code) pair sharing the same digits.
 
     patient_code is UNIQUE and was derived from the id's last four digits,
     so even a free id could fail on the code -- PAT-1234 from the CRM and
-    PAT-2026-1234 from the desk both make FMH-2026-1234. Both are probed.
+    PAT-YYYY-1234 from the desk both make FMH-YYYY-1234. Both are probed.
     """
+    yr = datetime.date.today().year
+    if not id_prefix:
+        id_prefix = f'PAT-{yr}'
     for _ in range(200):
         n = int(os.urandom(3).hex(), 16) % 9000 + 1000
-        pid, code = f"{id_prefix}-{n}", f"FMH-2026-{n}"
+        pid, code = f"{id_prefix}-{n}", f"FMH-{yr}-{n}"
         cur.execute("SELECT 1 FROM patients WHERE id = ? OR patient_code = ? LIMIT 1",
                     (pid, code))
         # Warehouse history is keyed by the plain patient id and outlives a
@@ -980,7 +1006,7 @@ def new_patient_ids(cur, id_prefix='PAT-2026'):
         if not cur.fetchone() and not _id_used_elsewhere(cur, pid, _PATIENT_HISTORY_PROBES):
             return pid, code
     ms = int(datetime.datetime.now().timestamp() * 1000)
-    return f"{id_prefix}-{ms}", f"FMH-2026-{ms}"
+    return f"{id_prefix}-{ms}", f"FMH-{yr}-{ms}"
 
 
 class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -1297,7 +1323,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
         so both write the same row (the payments triggers then update the
         invoice and the cash journal) and both reach the accounting topic.
         """
-        pay_id = pay_id or new_record_id(cur, 'payments', 'PAY-2026')
+        pay_id = pay_id or new_record_id(cur, 'payments', f'PAY-{datetime.date.today().year}')
         ref = transaction_ref or f"CHK-{pay_id[-4:]}"
         cur.execute("""
             INSERT INTO payments (id, invoice_id, amount, payment_method, account_destination, transaction_ref, payment_date, notes, received_by_staff_id)
@@ -1341,16 +1367,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def client_ip(self):
         """
-        The caller's address, honouring the proxy header the documented Nginx
-        vhost sets. Used for throttling and for the audit trail.
+        The caller's address, honouring proxy headers only when the TCP peer is
+        a trusted local reverse proxy (127.0.0.1 / ::1). Direct callers cannot
+        spoof X-Real-IP to evade throttling or forge audit_logs.ip_address.
         """
-        fwd = self.headers.get('X-Real-IP') or self.headers.get('X-Forwarded-For')
-        if fwd:
-            return fwd.split(',')[0].strip()
         try:
-            return self.client_address[0]
+            peer = self.client_address[0]
         except Exception:
-            return '-'
+            peer = '-'
+        if peer in ('127.0.0.1', '::1', 'localhost'):
+            fwd = self.headers.get('X-Real-IP') or self.headers.get('X-Forwarded-For')
+            if fwd:
+                return fwd.split(',')[0].strip()[:64]
+        return peer
 
     def _reject_unauthorized(self, path, reason, user):
         """
@@ -1564,18 +1593,46 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         super().do_HEAD()
 
+    MAX_BODY_BYTES = 2 * 1024 * 1024  # 2 MB cap prevents unauthenticated OOM DoS
+
+    def _read_json_body(self):
+        """Safely read and parse a JSON object request body with size/type guards."""
+        raw_len = self.headers.get('Content-Length', '0')
+        try:
+            content_len = int(raw_len)
+        except (TypeError, ValueError):
+            self._send_validation_error("Content-Length sarlavhasi noto'g'ri.")
+            return None
+        if content_len < 0 or content_len > self.MAX_BODY_BYTES:
+            self._set_json_headers(413)
+            self.wfile.write(json.dumps({'error': "So'rov hajmi ruxsat etilgan chegaradan oshdi (maks. 2 MB)."}, ensure_ascii=False).encode('utf-8'))
+            return None
+        if content_len == 0:
+            return {}
+        try:
+            body_raw = self.rfile.read(content_len).decode('utf-8')
+        except UnicodeDecodeError:
+            self._send_validation_error("So'rov matni UTF-8 formatida emas.")
+            return None
+        try:
+            body = json.loads(body_raw)
+        except Exception:
+            self._send_validation_error("JSON formati noto'g'ri.")
+            return None
+        if not isinstance(body, dict):
+            self._send_validation_error("JSON obyekt (dict) yuborilishi shart.")
+            return None
+        return body
+
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         if self.enforce_auth(path):
             return
         if path.startswith('/api/'):
-            content_len = int(self.headers.get('Content-Length', 0))
-            body_raw = self.rfile.read(content_len).decode('utf-8') if content_len > 0 else '{}'
-            try:
-                body = json.loads(body_raw)
-            except Exception:
-                body = {}
+            body = self._read_json_body()
+            if body is None:
+                return
             tee = self._Tee(self.wfile)
             self.wfile = tee
             try:
@@ -1594,12 +1651,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
         if self.enforce_auth(path):
             return
         if path.startswith('/api/'):
-            content_len = int(self.headers.get('Content-Length', 0))
-            body_raw = self.rfile.read(content_len).decode('utf-8') if content_len > 0 else '{}'
-            try:
-                body = json.loads(body_raw)
-            except Exception:
-                body = {}
+            body = self._read_json_body()
+            if body is None:
+                return
             tee = self._Tee(self.wfile)
             self.wfile = tee
             try:
@@ -1683,20 +1737,51 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
             if path.startswith('/api/warehouse'):
                 self._handle_warehouse('GET', path, query, None, conn)
 
+            # 0a. /api/settings/clinic-profile -> Single source of truth for official clinic metadata
+            elif path == '/api/settings/clinic-profile':
+                self._set_json_headers(200)
+                self.wfile.write(json.dumps(CLINIC_PROFILE, ensure_ascii=False).encode('utf-8'))
+
+            # 0b. /api/kitchen/diet -> Read-only active inpatient dietary board (safe for kitchen_staff)
+            elif path == '/api/kitchen/diet':
+                cur.execute("""
+                    SELECT a.id AS admission_id, a.program_type, a.start_date,
+                           COALESCE(a.actual_end_date, a.planned_end_date) AS end_date,
+                           b.bed_code, r.room_number, r.floor_number, r.building_number,
+                           p.patient_code, p.full_name AS patient_name, p.medical_allergies
+                    FROM admissions a
+                    JOIN patients p ON a.patient_id = p.id
+                    JOIN beds b ON a.bed_id = b.id
+                    JOIN rooms r ON b.room_id = r.id
+                    WHERE a.status = 'active'
+                      AND DATE('now', 'localtime') >= DATE(a.start_date)
+                      AND DATE('now', 'localtime') < GREATEST(
+                          DATE(COALESCE(a.actual_end_date, a.planned_end_date)),
+                          DATE_ADD(DATE(a.start_date), INTERVAL 1 DAY))
+                    ORDER BY r.building_number, r.floor_number, r.room_number, b.bed_code
+                """)
+                rows = [dict(r) for r in cur.fetchall()]
+                self._set_json_headers(200)
+                self.wfile.write(json.dumps({
+                    'date': datetime.date.today().isoformat(),
+                    'total_active_meals': len(rows),
+                    'patients': rows
+                }, ensure_ascii=False).encode('utf-8'))
+
             # 0. /api/stats/summary -> Real-Time Hospital KPI summary
             elif path == '/api/stats/summary':
                 cur.execute("SELECT * FROM v_daily_hospital_kpi")
                 kpi_row = cur.fetchone()
                 
-                # Payment method split
+                # Payment method split (include bank_wire so channels sum cleanly to total_paid)
                 cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM payments WHERE payment_method IN ('cash', 'cash_register')")
-                cash_paid = cur.fetchone()[0] or 0.0
+                cash_paid = float(cur.fetchone()[0] or 0.0)
 
                 cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM payments WHERE payment_method = 'terminal'")
-                terminal_paid = cur.fetchone()[0] or 0.0
+                terminal_paid = float(cur.fetchone()[0] or 0.0)
 
-                cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM payments WHERE payment_method IN ('card_transfer', 'payme_click')")
-                online_paid = cur.fetchone()[0] or 0.0
+                cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM payments WHERE payment_method IN ('card_transfer', 'payme_click', 'bank_wire')")
+                online_paid = float(cur.fetchone()[0] or 0.0)
 
                 # Staff counts & payroll fund
                 cur.execute("SELECT COUNT(*), COALESCE(SUM(salary_base), 0.0) FROM staff WHERE is_active = 1")
@@ -1723,29 +1808,61 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 cur.execute("SELECT COUNT(*) FROM appointments WHERE appointment_date = DATE('now') AND service_type IN ('outpatient', 'home_visit')")
                 today_walkins = cur.fetchone()[0] or 0
 
-                # Real-time beds strictly TODAY (Never future reservations)
+                # Real-time beds strictly TODAY (exclusive checkout day, matching v_bed_live_status & list_room_availability)
                 cur.execute("""
                     SELECT COUNT(DISTINCT bed_id)
                     FROM admissions
                     WHERE status = 'active'
                       AND DATE('now', 'localtime') >= DATE(start_date)
-                      AND DATE('now', 'localtime') <= DATE(COALESCE(actual_end_date, planned_end_date))
-                """ )
+                      AND DATE('now', 'localtime') < GREATEST(
+                          DATE(COALESCE(actual_end_date, planned_end_date)),
+                          DATE_ADD(DATE(start_date), INTERVAL 1 DAY))
+                """)
                 real_occupied = cur.fetchone()[0] or 0
                 cur.execute("SELECT COUNT(*) FROM beds WHERE status != 'out_of_service'")
                 _b_cnt = cur.fetchone()
-                real_total = (_b_cnt[0] if _b_cnt else 24) or 24
+                real_total = (_b_cnt[0] if _b_cnt else 14) or 14
                 real_available = max(0, real_total - real_occupied)
 
-                # Expenses & Profit calculation
-                cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM accounting_transactions WHERE transaction_type = 'expense'")
+                # Operating expenses & Profit: exclude internal cash->bank transfers ('incasso')
+                # and payment-linked refund rows (already subtracted from v_daily_hospital_kpi.total_revenue_collected).
+                cur.execute("""
+                    SELECT COALESCE(SUM(amount), 0.0)
+                    FROM accounting_transactions
+                    WHERE transaction_type = 'expense'
+                      AND COALESCE(category, '') NOT IN ('incasso', 'patient_refund', 'Bemorga qaytarish (Refund)')
+                      AND payment_id IS NULL
+                """)
                 total_expenses = float(cur.fetchone()[0] or 0.0)
 
-                cur.execute("SELECT COALESCE(SUM(amount), 0.0) FROM accounting_transactions WHERE transaction_type = 'expense' AND payment_method IN ('cash', 'cash_register')")
-                cash_expenses = float(cur.fetchone()[0] or 0.0)
-                cash_in_hand = max(0.0, cash_paid - cash_expenses)
+                cur.execute("""
+                    SELECT COALESCE(SUM(amount), 0.0)
+                    FROM accounting_transactions
+                    WHERE transaction_type = 'income'
+                      AND payment_id IS NULL
+                      AND payment_method IN ('cash', 'cash_register')
+                """)
+                other_cash_income = float(cur.fetchone()[0] or 0.0)
 
-                tot_collected = float(kpi_row['total_revenue_collected'] if kpi_row else 0.0)
+                cur.execute("""
+                    SELECT COALESCE(SUM(amount), 0.0)
+                    FROM accounting_transactions
+                    WHERE transaction_type = 'expense'
+                      AND payment_id IS NULL
+                      AND payment_method IN ('cash', 'cash_register')
+                """)
+                cash_expenses = float(cur.fetchone()[0] or 0.0)
+                cash_in_hand = max(0.0, cash_paid + other_cash_income - cash_expenses)
+
+                cur.execute("""
+                    SELECT COALESCE(SUM(amount), 0.0)
+                    FROM accounting_transactions
+                    WHERE transaction_type = 'income'
+                      AND payment_id IS NULL
+                """)
+                other_income = float(cur.fetchone()[0] or 0.0)
+
+                tot_collected = float(kpi_row['total_revenue_collected'] if kpi_row else 0.0) + other_income
                 net_profit = tot_collected - total_expenses
                 profit_margin = round((net_profit / tot_collected * 100), 1) if tot_collected > 0 else 0.0
 
@@ -2443,14 +2560,14 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
                 acc_data = {
                     "clinic_info": {
-                        "name": "FAYZ MEDICAL HOUSE",
-                        "license": "№ 14285-L Toshkent Sh. SSV",
+                        "name": CLINIC_PROFILE["name"],
                         "inn": "309812456",
                         "bank_account": "20208000900123456001",
-                        "bank_name": "Ipak Yo'li Banki Chilonzor filiali",
+                        "bank_name": "Ipak Yo'li Banki",
                         "mfo": "00444",
-                        "address": "Toshkent sh., Chilonzor tumani, Muqimiy ko'chasi 44-uy",
-                        "phone": "+998 71 200-44-00",
+                        "address": CLINIC_PROFILE["address"],
+                        "phone": CLINIC_PROFILE["phones_display"],
+                        "phones": list(CLINIC_PROFILE["phones"]),
                         "telegram": "@fayz_medical_house"
                     },
                     "pharmacy_stock": pharmacy_stock,
@@ -2706,9 +2823,6 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(json.dumps(result, ensure_ascii=False).encode('utf-8'))
 
             elif path == '/api/hr/data' or path.startswith('/api/hr'):
-                hr_file = os.path.join(BASE_DIR, 'data', 'hr_db.json')
-                hr_data = read_json_file(hr_file, default=None) or {}
-
                 cur.execute("SELECT * FROM staff ORDER BY role, full_name")
                 raw_staff_list = [dict(r) for r in cur.fetchall()]
 
@@ -2719,6 +2833,10 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     ORDER BY sa.work_date DESC, sa.created_at DESC
                 """)
                 attendance = [attendance_out(r) for r in cur.fetchall()]
+
+                cur.execute("SELECT COUNT(*) FROM beds WHERE status != 'out_of_service'")
+                _hr_bed_row = cur.fetchone()
+                live_bed_count = int(_hr_bed_row[0] or 0) if _hr_bed_row else 0
 
                 dept_map = {
                     'chief_doctor': 'doctors',
@@ -2746,23 +2864,16 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     'support': 'Xizmat & Xavfsizlik',
                 }
 
-                json_staff_by_id = {s.get('id'): s for s in hr_data.get('staff', []) if 'id' in s}
                 staff_list = []
                 for s in raw_staff_list:
                     sid = s.get('id')
-                    merged = dict(json_staff_by_id.get(sid, {}))
-                    merged.update(s)
+                    merged = dict(s)
                     merged['status'] = 'active' if s.get('is_active', 1) else 'inactive'
                     merged['base_salary'] = float(s.get('salary_base') or 0.0)
                     merged['salary_base'] = float(s.get('salary_base') or 0.0)
                     merged['department'] = merged.get('department') or dept_map.get(s.get('role'), 'doctors')
-                    # Label from the saved department: the legacy hr_db.json
-                    # label stayed behind when HR moved someone.
                     merged['department_name_uz'] = dept_labels.get(merged['department'], merged['department'])
                     merged['role_title_uz'] = merged.get('role_title_uz') or role_title_map.get(s.get('role'), s.get('role'))
-                    # The HR columns are now real (db.STAFF_HR_COLUMNS); an
-                    # empty one stays empty. 'Mutaxassis' was shown for
-                    # everyone whose category nobody had entered.
                     merged['category'] = merged.get('category') or None
                     merged['kpi_rating'] = float(merged.get('kpi_rating') or 5.0)
                     if s.get('role') == 'chief_doctor':
@@ -2779,23 +2890,20 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         merged['avatar_color'] = '#6366f1'
                     staff_list.append(merged)
 
-                if not staff_list and hr_data.get('staff'):
-                    staff_list = hr_data['staff']
-
                 hr_response = {
-                    "facility_info": hr_data.get("facility_info", {
-                        "name": "FAYZ MEDICAL HOUSE",
+                    "facility_info": {
+                        "name": CLINIC_PROFILE['name'],
+                        "address": CLINIC_PROFILE['address'],
                         "total_floors": 2,
-                        "total_beds": 24,
+                        "total_beds": live_bed_count,
                         "operating_mode": "24/7 Statsionar & Poliklinika"
-                    }),
-                    # From the one price list, not the legacy hr_db.json.
+                    },
                     "duty_tariffs": load_pricing()['duty_tariffs'],
                     "staff": staff_list,
                     "total_staff_count": len(staff_list),
                     "attendance_records": attendance,
-                    "monthly_duty_schedule": hr_data.get("monthly_duty_schedule", []),
-                    "brigades": hr_data.get("brigades", [])
+                    "monthly_duty_schedule": [],
+                    "brigades": []
                 }
                 self._set_json_headers(200)
                 self.wfile.write(json.dumps(hr_response, ensure_ascii=False).encode('utf-8'))
@@ -2885,8 +2993,10 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
                 rec_data = {
                     "facility_info": {
-                        "name": "FAYZ MEDICAL HOUSE",
-                        "hotline": "+998 71 200-44-00",
+                        "name": CLINIC_PROFILE["name"],
+                        "address": CLINIC_PROFILE["address"],
+                        "hotline": CLINIC_PROFILE["phones"][0],
+                        "phones": list(CLINIC_PROFILE["phones"]),
                         "reception_desk": "1-Qavat Qabulxona"
                     },
                     "appointments": appointments,
@@ -3496,8 +3606,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
                 try:
                     pdf_result = generate_patient_dossier_pdf(real_pid, doc_type=doc_type)
-                except Exception:
-                    self._send_server_error("PDF shakllantirishda xatolik yuz berdi.")
+                except Exception as _pdf_err:
+                    print(f"[!] Dossier PDF generation failed for {real_pid}: {_pdf_err}")
+                    self._send_server_error()
                     return
 
                 if not pdf_result or not pdf_result.get('pdf_bytes'):
@@ -3639,13 +3750,17 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 # It is taken as a percentage and turned into money here,
                 # not trusted as an amount from the browser: the invoice
                 # triggers are the only authority on what a stay costs.
+                raw_disc = body.get('discount_percent')
+                if isinstance(raw_disc, bool):
+                    self._send_validation_error("Chegirma foizi noto'g'ri kiritilgan.", 'discount_percent')
+                    return
                 try:
-                    discount_pct = float(body.get('discount_percent') or 0)
+                    discount_pct = float(raw_disc or 0)
                 except (TypeError, ValueError):
                     self._send_validation_error(
                         "Chegirma foizi noto'g'ri kiritilgan.", 'discount_percent')
                     return
-                if discount_pct < 0 or discount_pct > 100:
+                if not math.isfinite(discount_pct) or discount_pct < 0 or discount_pct > 100:
                     self._send_validation_error(
                         "Chegirma 0 va 100 foiz orasida bo'lishi kerak.", 'discount_percent')
                     return
@@ -3803,7 +3918,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         else:
                             calc_amt = round(_inv_net * 0.10, 2)
 
-                        ref_rec_id = new_record_id(cur, 'patient_referrals', 'REF-2026')
+                        ref_rec_id = new_record_id(cur, 'patient_referrals', f'REF-{datetime.date.today().year}')
                         pt_name = body.get('patient_name') or 'Bemor'
                         cur.execute("""
                             INSERT INTO patient_referrals (
@@ -3927,29 +4042,43 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
             # 2. POST /api/payments (Record Signed Patient Payment or Refund Payout)
             elif path == '/api/payments' or path == '/api/crm/payments':
-                # Same bounded random space as patient ids: probe for a free id so a
-                # collision cannot reject a real payment.
                 pay_id, _id_err = validate_client_id(body.get('id'))
                 if _id_err:
                     self._send_validation_error(_id_err, 'id')
                     return
-                pay_id = pay_id or new_record_id(cur, 'payments', 'PAY-2026')
+                pay_id = pay_id or new_record_id(cur, 'payments', f'PAY-{datetime.date.today().year}')
                 inv_id = body.get('invoice_id')
-                amount = float(body.get('amount', 0))
+                amount, _amt_err = validate_amount(body.get('amount'), field="To'lov summasi", allow_negative=True)
+                if _amt_err:
+                    self._send_validation_error(_amt_err, 'amount')
+                    return
+                if amount == 0:
+                    self._send_validation_error("To'lov summasi 0 bo'lishi mumkin emas.", 'amount')
+                    return
 
-                # Normalize payment method
+                # Normalize payment method & derive account destination cleanly when omitted
                 method = normalize_payment_method(body.get('payment_method', 'cash'))
-
-                # Normalize account destination
-                raw_acc = str(body.get('account_destination', 'kassa')).lower()
+                raw_acc = body.get('account_destination')
                 acc_map = {
                     'kassa': 'kassa', 'bank': 'terminal_bank',
                     'terminal_bank': 'terminal_bank',
                     'click_payme_merchant': 'click_payme_merchant',
                     'main_bank_account': 'main_bank_account'
                 }
-                acc = acc_map.get(raw_acc, 'kassa')
-                pay_date = (body.get('payment_date') or datetime.date.today().isoformat())[:10]
+                if raw_acc is not None and str(raw_acc).strip():
+                    acc = acc_map.get(str(raw_acc).strip().lower(), payment_destination_for(method))
+                else:
+                    acc = payment_destination_for(method)
+
+                raw_pay_date = body.get('payment_date')
+                if raw_pay_date is not None and str(raw_pay_date).strip():
+                    _pd, _pd_err = parse_date_param(str(raw_pay_date).strip()[:10], "To'lov sanasi")
+                    if _pd_err:
+                        self._send_validation_error(_pd_err, 'payment_date')
+                        return
+                    pay_date = _pd.isoformat()
+                else:
+                    pay_date = datetime.date.today().isoformat()
 
                 # If invoice_id not provided directly, resolve from admission_id
                 if not inv_id and body.get('admission_id'):
@@ -3959,18 +4088,25 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         inv_id = inv_row['id'] if isinstance(inv_row, dict) or hasattr(inv_row, 'keys') else inv_row[0]
 
                 if not inv_id:
-                    self._set_json_headers(400)
-                    self.wfile.write(json.dumps({'error': 'Invoice ID is required for payment'}, ensure_ascii=False).encode('utf-8'))
+                    self._send_validation_error("Hisob-faktura ID (invoice_id) ko'rsatilishi shart.", 'invoice_id')
                     return
 
-                if amount == 0:
-                    self._set_json_headers(400)
-                    self.wfile.write(json.dumps({'error': 'To`lov summasi 0 bo`lishi mumkin emas'}, ensure_ascii=False).encode('utf-8'))
+                cur.execute("SELECT id, total_paid FROM invoices WHERE id = ?", (inv_id,))
+                inv_check = cur.fetchone()
+                if not inv_check:
+                    self._set_json_headers(404)
+                    self.wfile.write(json.dumps({'error': f"Hisob-faktura topilmadi ({inv_id})."}, ensure_ascii=False).encode('utf-8'))
+                    return
+                curr_paid = float((inv_check['total_paid'] if isinstance(inv_check, dict) or hasattr(inv_check, 'keys') else inv_check[1]) or 0.0)
+                if amount < 0 and (curr_paid + amount) < -0.01:
+                    self._send_validation_error(
+                        f"Qaytariladigan summa jami to'langan summadan ({int(curr_paid):,} so'm) oshib ketishi mumkin emas.",
+                        'amount')
                     return
 
                 self._record_payment(
                     conn, cur, inv_id, amount, method, acc, pay_date,
-                    body.get('notes', ''),
+                    str(body.get('notes') or ''),
                     self._actor_staff_id(body, 'received_by_staff_id'),
                     transaction_ref=body.get('transaction_ref'), pay_id=pay_id)
                 self._set_json_headers(201)
@@ -4012,12 +4148,21 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if txn_type not in ('income', 'expense'):
                     self._send_validation_error("Operatsiya turi noto'g'ri (income yoki expense).", 'type')
                     return
-                trx_id = new_record_id(cur, 'accounting_transactions', 'TRX-2026')
+                trx_id = new_record_id(cur, 'accounting_transactions', f'TRX-{datetime.date.today().year}')
                 category = body.get('category', 'operational_expense')
                 method = normalize_payment_method(body.get('payment_method', 'cash'))
                 account_source = account_source_for(method)
-                date_str = (body.get('date') or datetime.date.today().isoformat())[:10]
-                desc = body.get('title') or body.get('description') or 'Kassa operatsiyasi'
+                raw_date = body.get('date')
+                if raw_date is not None and str(raw_date).strip():
+                    _td, _td_err = parse_date_param(str(raw_date).strip()[:10], "Sana")
+                    if _td_err:
+                        self._send_validation_error(_td_err, 'date')
+                        return
+                    date_str = _td.isoformat()
+                else:
+                    date_str = datetime.date.today().isoformat()
+                desc = str(body.get('title') or body.get('description') or 'Kassa operatsiyasi')[:500]
+                recorder_staff_id = self._actor_staff_id(body, 'recorded_by_staff_id')
 
                 # Which employee a salary was paid to; the journal held only
                 # free text, so a payout could not be traced to the person.
@@ -4027,13 +4172,8 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     if not cur.fetchone():
                         _staff_ref = None
 
-                # The month a salary payout pays for, and one payout per
-                # person per month. The "already paid" guard lived only in
-                # the accounting page and looked at the recording date, so a
-                # second tab, a double click past the check or a payout made
-                # early next month paid the same salary twice.
                 payroll_month = None
-                if category == 'salary' and _staff_ref:
+                if txn_type == 'expense' and category == 'salary' and _staff_ref:
                     ensure_transaction_payroll_month(conn)
                     payroll_month = str(body.get('payroll_month') or date_str[:7]).strip()
                     if not re.match(r'^\d{4}-(0[1-9]|1[0-2])$', payroll_month):
@@ -4047,11 +4187,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     _y, _m = int(payroll_month[:4]), int(payroll_month[5:7])
                     _m_start = f"{payroll_month}-01"
                     _m_next = f"{_y + (_m // 12):04d}-{_m % 12 + 1:02d}-01"
-                    # Rows written before payroll_month existed count by the
-                    # day they were recorded, as the page used to.
                     cur.execute("""
                         SELECT id FROM accounting_transactions
-                        WHERE category = 'salary' AND related_staff_id = ?
+                        WHERE transaction_type = 'expense' AND category = 'salary' AND related_staff_id = ?
                           AND (payroll_month = ?
                                OR (payroll_month IS NULL AND transaction_date >= ? AND transaction_date < ?))
                         LIMIT 1
@@ -4065,14 +4203,14 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         return
                 if payroll_month:
                     cur.execute("""
-                        INSERT INTO accounting_transactions (id, transaction_type, category, amount, payment_method, account_source, description, transaction_date, related_staff_id, payroll_month)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO accounting_transactions (id, transaction_type, category, amount, payment_method, account_source, description, transaction_date, related_staff_id, payroll_month, recorded_by_staff_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (trx_id, txn_type, category, amount, method, account_source, desc,
-                          date_str, _staff_ref, payroll_month))
+                          date_str, _staff_ref, payroll_month, recorder_staff_id))
                 else:
                     cur.execute("""
-                        INSERT INTO accounting_transactions (id, transaction_type, category, amount, payment_method, account_source, description, transaction_date, related_staff_id)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO accounting_transactions (id, transaction_type, category, amount, payment_method, account_source, description, transaction_date, related_staff_id, recorded_by_staff_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         trx_id,
                         txn_type,
@@ -4082,17 +4220,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         account_source,
                         desc,
                         date_str,
-                        _staff_ref
+                        _staff_ref,
+                        recorder_staff_id
                     ))
                 # If salary is being paid for a staff member, also mark their pending referrals for that month as paid
-                if category == 'salary' and _staff_ref and payroll_month:
+                if txn_type == 'expense' and category == 'salary' and _staff_ref and payroll_month:
+                    ensure_referrals_schema(conn)
                     now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                     cur.execute("""
                         UPDATE patient_referrals pr
                         JOIN referral_doctors rd ON pr.doctor_referral_id = rd.id
                         SET pr.status = 'paid', pr.paid_at = ?, pr.paid_by = ?, pr.payment_transaction_id = ?
                         WHERE rd.staff_id = ? AND pr.status = 'pending' AND pr.created_at LIKE ?
-                    """, (now_str, self._actor_staff_id(body, 'recorded_by_staff_id'), trx_id, _staff_ref, f"{payroll_month}%"))
+                    """, (now_str, recorder_staff_id, trx_id, _staff_ref, f"{payroll_month}%"))
 
                 conn.commit()
                 if telegram_service:
@@ -4105,16 +4245,16 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                             'payment_method': method,
                             'description': desc,
                             'date': date_str,
-                            'recorded_by_staff_id': self._actor_staff_id(body, 'recorded_by_staff_id')
+                            'recorded_by_staff_id': recorder_staff_id
                         })
                     except Exception as _e_notify:
                         print(f"[Telegram Notify Error] {_e_notify}")
-                conn.close()
                 self._set_json_headers(201)
                 self.wfile.write(json.dumps({'message': 'Transaction saved', 'id': trx_id}, ensure_ascii=False).encode('utf-8'))
 
             # 3a-ref. POST /api/referrals/pay -> Payout a referral commission
             elif path == '/api/referrals/pay':
+                ensure_referrals_schema(conn)
                 ref_id = str(body.get('referral_id') or '').strip()
                 if not ref_id:
                     self._send_validation_error("Yo'llanma ID tanlanmagan.", 'referral_id')
@@ -4129,8 +4269,8 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if not ref:
                     self._send_validation_error(f"Yo'llanma topilmadi ({ref_id}).", 'referral_id')
                     return
-                if ref['status'] == 'paid':
-                    self._send_validation_error("Ushbu bonus allaqachon to'langan.", 'referral_id')
+                if ref['status'] != 'pending':
+                    self._send_validation_error(f"Ushbu bonus to'lovga tayyor emas (holati: {ref['status']}).", 'referral_id')
                     return
 
                 pay_amt = float(ref.get('calculated_amount') or 0.0)
@@ -4142,7 +4282,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 acc_src = account_source_for(method)
                 today_str = datetime.date.today().isoformat()
                 now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-                trx_id = new_record_id(cur, 'accounting_transactions', 'TRX-2026')
+                trx_id = new_record_id(cur, 'accounting_transactions', f'TRX-{datetime.date.today().year}')
                 desc = f"Shifokor bonusi to'lovi \u2014 {ref['doctor_name']} (Bemor: {ref['patient_name']})"
                 actor_id = self._actor_staff_id(body, 'recorded_by_staff_id')
                 _staff_ref = ref.get('staff_id')
@@ -4151,9 +4291,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 cur.execute("""
                     INSERT INTO accounting_transactions (
                         id, transaction_type, category, amount, payment_method,
-                        account_source, description, transaction_date, related_staff_id
-                    ) VALUES (?, 'expense', 'referral_bonus', ?, ?, ?, ?, ?, ?)
-                """, (trx_id, pay_amt, method, acc_src, desc, today_str, _staff_ref))
+                        account_source, description, transaction_date, related_staff_id, recorded_by_staff_id
+                    ) VALUES (?, 'expense', 'referral_bonus', ?, ?, ?, ?, ?, ?, ?)
+                """, (trx_id, pay_amt, method, acc_src, desc, today_str, _staff_ref, actor_id))
 
                 # Mark referral as paid
                 cur.execute("""
@@ -4354,6 +4494,12 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self._send_validation_error("Statsionar yotqizish hisobi topilmadi.", 'invoice_id')
                     return
 
+                if rec.get('admission_status') != 'active':
+                    self._send_validation_error(
+                        f"Faqat faol statsionar yotqizish muddatini o'zgartirish mumkin (holati: {rec.get('admission_status')}).",
+                        'invoice_id')
+                    return
+
                 if rec['payment_status'] in ('refund_due', 'refunded'):
                     self._send_validation_error("Qaytarish holatidagi hisob muddatini o'zgartirib bo'lmaydi.", 'invoice_id')
                     return
@@ -4361,6 +4507,22 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 start_d = datetime.datetime.strptime(str(rec['start_date'])[:10], '%Y-%m-%d').date()
                 old_planned_end = datetime.datetime.strptime(str(rec['planned_end_date'])[:10], '%Y-%m-%d').date()
                 new_planned_end = start_d + datetime.timedelta(days=new_total_days)
+
+                # Validate multi-segment minimum duration before mutating admission
+                cur.execute("""
+                    SELECT id, service_name, quantity, unit_price, total_amount, service_start_date, service_end_date
+                    FROM invoice_items
+                    WHERE invoice_id = ? AND item_type = 'bed_stay'
+                    ORDER BY id ASC
+                """, (rec['invoice_id'],))
+                stay_segments = [dict(r) for r in cur.fetchall()]
+                if len(stay_segments) > 1:
+                    prior_days = sum(float(s['quantity'] or 0) for s in stay_segments[:-1])
+                    if new_total_days <= prior_days:
+                        self._send_validation_error(
+                            f"Avvalgi ko'chirilgan palata kunlaridan ({int(prior_days)} kun) kam yoki teng muddat belgilab bo'lmaydi.",
+                            'new_total_days')
+                        return
 
                 # Check conflict if extending
                 if new_planned_end > old_planned_end:
@@ -4383,15 +4545,6 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     WHERE id = ?
                 """, (new_planned_end_str, adm_notes, rec['adm_id']))
 
-                # Update invoice_items bed_stay segment(s)
-                cur.execute("""
-                    SELECT id, service_name, quantity, unit_price, total_amount, service_start_date, service_end_date
-                    FROM invoice_items
-                    WHERE invoice_id = ? AND item_type = 'bed_stay'
-                    ORDER BY id ASC
-                """, (rec['invoice_id'],))
-                stay_segments = [dict(r) for r in cur.fetchall()]
-
                 if stay_segments:
                     if len(stay_segments) == 1:
                         seg = stay_segments[0]
@@ -4402,7 +4555,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         """, (new_total_days, new_planned_end_str, seg['id']))
                     else:
                         prior_days = sum(float(s['quantity'] or 0) for s in stay_segments[:-1])
-                        last_seg_days = max(1, new_total_days - prior_days)
+                        last_seg_days = new_total_days - prior_days
                         last_seg = stay_segments[-1]
                         cur.execute("""
                             UPDATE invoice_items
@@ -4418,18 +4571,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     """, (rec['invoice_id'], f"Statsionar yotoq ({rec['bed_id']})",
                           new_total_days, rec['daily_price'], rec['start_date'], new_planned_end_str, rec['bed_id']))
 
-                # Recalculate 10% referral commission if tied to this invoice/admission
+                # Recalculate 10% referral commission on net_amount (matching POST /api/admissions)
+                ensure_referrals_schema(conn)
                 cur.execute("""
-                    SELECT total_billed FROM invoices WHERE id = ?
+                    SELECT net_amount FROM invoices WHERE id = ?
                 """, (rec['invoice_id'],))
                 _bill_row = cur.fetchone()
                 if _bill_row:
-                    _tb = float(_bill_row.get('total_billed') or 0.0)
+                    _net = float(_bill_row.get('net_amount') or 0.0)
                     cur.execute("""
                         UPDATE patient_referrals
                         SET base_total_billed = ?, calculated_amount = ROUND(? * 0.10, 2)
                         WHERE (invoice_id = ? OR admission_id = ?) AND fee_type = 'percent_10' AND status = 'pending'
-                    """, (_tb, _tb, rec['invoice_id'], rec['adm_id']))
+                    """, (_net, _net, rec['invoice_id'], rec['adm_id']))
 
                 conn.commit()
 
@@ -4638,7 +4792,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     # The list the accounting page shows: one row per bought
                     # line, tied to its receipt so a delete can reverse it.
                     for it, ln in zip(validated_items, receipt['lines']):
-                        pur_id = new_record_id(cur, 'medication_purchases', 'PUR-MED-2026')
+                        pur_id = new_record_id(cur, 'medication_purchases', f'PUR-MED-{datetime.date.today().year}')
                         cur.execute("""
                             INSERT INTO medication_purchases (
                                 id, purchase_date, medication_id, medication_name,
@@ -4934,7 +5088,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if not pid:
                     pid, _pcode = new_patient_ids(cur, 'PAT')
                     pcode = pcode or _pcode
-                pcode = pcode or f"FMH-2026-{pid[-4:]}"
+                pcode = pcode or f"FMH-{datetime.date.today().year}-{pid[-4:]}"
                 birth_date, birth_year, gender, _err = parse_birth_and_gender(body)
                 if _err:
                     self._send_validation_error(_err[0], _err[1])
@@ -5099,7 +5253,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         VALUES (?, ?, ?, ?, 'website', 0, 'active')
                     """, (patient_id, _pcode, name, phone))
 
-                apt_id = new_record_id(cur, 'appointments', 'APT-2026')
+                apt_id = new_record_id(cur, 'appointments', f'APT-{datetime.date.today().year}')
                 cur.execute("""
                     INSERT INTO appointments (id, patient_id, patient_name, patient_phone,
                                               doctor_id, service_type, appointment_date,
@@ -5132,7 +5286,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 # A hidden field no person fills in. Bots fill every input
                 # they find, so a non-empty one is a bot; answer 201 anyway so
                 # it learns nothing, and record nothing.
-                if (body.get('website') or body.get('company') or '').strip():
+                if str(body.get('website') or body.get('company') or '').strip():
                     self._send_enquiry_ok()
                     return
 
@@ -5145,8 +5299,8 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     }, ensure_ascii=False).encode('utf-8'))
                     return
 
-                name = (body.get('full_name') or body.get('name') or '').strip()
-                phone = (body.get('phone') or '').strip()
+                name = str(body.get('full_name') or body.get('name') or '').strip()
+                phone = str(body.get('phone') or '').strip()
                 if len(name) < 2 or len(name) > 160:
                     self._send_validation_error('Ism kiritilishi kerak.', 'full_name',
                                                 cors=True)
@@ -5158,8 +5312,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     return
 
                 preferred = None
-                if (body.get('preferred_date') or '').strip():
-                    day, derr = parse_date_param(body.get('preferred_date'))
+                raw_pref = str(body.get('preferred_date') or '').strip()
+                if raw_pref:
+                    day, derr = parse_date_param(raw_pref)
                     if derr:
                         self._send_validation_error(derr, 'preferred_date', cors=True)
                         return
@@ -5189,9 +5344,9 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?)
                 """, (
                     req_id, name[:160], phone[:60], preferred,
-                    (body.get('service_type') or '')[:60] or None,
-                    (body.get('note') or body.get('message') or '')[:1000] or None,
-                    (body.get('source') or 'website')[:60],
+                    str(body.get('service_type') or '').strip()[:60] or None,
+                    str(body.get('note') or body.get('message') or '').strip()[:1000] or None,
+                    str(body.get('source') or 'website').strip()[:60] or 'website',
                     ip[:60],
                 ))
                 conn.commit()
@@ -5217,7 +5372,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if _id_err:
                     self._send_validation_error(_id_err, 'id')
                     return
-                apt_id = apt_id or new_record_id(cur, 'appointments', 'APT-2026')
+                apt_id = apt_id or new_record_id(cur, 'appointments', f'APT-{datetime.date.today().year}')
                 patient_name = (body.get('patient_name') or '').strip()
                 patient_phone = body.get('patient_phone', '')
                 doc_id = body.get('doctor_id')
@@ -5438,7 +5593,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         else:
                             calc_amt = round(_base_billed * 0.10, 2)
 
-                        ref_rec_id = new_record_id(cur, 'patient_referrals', 'REF-2026')
+                        ref_rec_id = new_record_id(cur, 'patient_referrals', f'REF-{datetime.date.today().year}')
                         cur.execute("""
                             INSERT INTO patient_referrals (
                                 id, patient_id, appointment_id, invoice_id, patient_name,
@@ -5471,7 +5626,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if _id_err:
                     self._send_validation_error(_id_err, 'id')
                     return
-                call_id = call_id or new_record_id(cur, 'call_logs', 'CALL-2026')
+                call_id = call_id or new_record_id(cur, 'call_logs', f'CALL-{datetime.date.today().year}')
                 cur.execute("""
                     INSERT INTO call_logs (id, caller_name, caller_phone, call_direction, source, category, priority, status, notes)
                     VALUES (?, ?, ?, 'inbound', ?, ?, ?, ?, ?)
@@ -5530,7 +5685,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     if _id_err:
                         self._send_validation_error(_id_err, 'id')
                         return
-                    hid = hid or new_record_id(cur, 'medical_histories', 'MH-2026')
+                    hid = hid or new_record_id(cur, 'medical_histories', f'MH-{datetime.date.today().year}')
                     cur.execute("""
                         INSERT INTO medical_histories (id, patient_id, admission_id, doctor_id, complaints, anamnesis_morbi, anamnesis_vitae, allergic_status, somatic_status, psychiatric_status, diagnosis_primary, diagnosis_secondary, icd10_code)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -5578,7 +5733,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if _id_err:
                     self._send_validation_error(_id_err, 'id')
                     return
-                rx_id = rx_id or new_record_id(cur, 'prescriptions', 'RX-2026', _RX_HISTORY_PROBES)
+                rx_id = rx_id or new_record_id(cur, 'prescriptions', f'RX-{datetime.date.today().year}', _RX_HISTORY_PROBES)
 
                 med = (body.get('medication_name') or '').strip()
                 duration_days, _err = validate_prescription_fields(body)
@@ -5759,7 +5914,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if _id_err:
                     self._send_validation_error(_id_err, 'id')
                     return
-                epi_id = epi_id or new_record_id(cur, 'discharge_epicrises', 'EPI-2026')
+                epi_id = epi_id or new_record_id(cur, 'discharge_epicrises', f'EPI-{datetime.date.today().year}')
 
                 diagnosis = (body.get('diagnosis_final') or '').strip()
                 if not diagnosis:
@@ -6024,7 +6179,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                             except Exception as e_cr:
                                 print("Warning syncing clinic_rooms.json on admission:", e_cr)
 
-                apt_id = new_record_id(cur, 'appointments', 'APT-2026')
+                apt_id = new_record_id(cur, 'appointments', f'APT-{datetime.date.today().year}')
                 apt_service = 'inpatient_consult' if consultation_type == 'inpatient' else 'outpatient'
                 cur.execute("""
                     INSERT INTO appointments (id, patient_id, patient_name, patient_phone, doctor_id, service_type, appointment_date, appointment_time, status, notes)
@@ -6042,7 +6197,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 ))
                 conn.commit()
 
-                hid = new_record_id(cur, 'medical_histories', 'MH-2026')
+                hid = new_record_id(cur, 'medical_histories', f'MH-{datetime.date.today().year}')
                 complaints = anam_data.get('complaints') or body.get('complaints', '')
                 anam_morbi = anam_data.get('anamnesis_morbi') or body.get('anamnesis_morbi', '')
                 anam_vitae = anam_data.get('anamnesis_vitae') or body.get('anamnesis_vitae', '')
@@ -6077,7 +6232,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 saved_rx = []
                 stock_warnings = []
                 for rx, duration, rx_extra in rx_checked:
-                    rx_id = new_record_id(cur, 'prescriptions', 'RX-2026', _RX_HISTORY_PROBES)
+                    rx_id = new_record_id(cur, 'prescriptions', f'RX-{datetime.date.today().year}', _RX_HISTORY_PROBES)
                     med_name = (rx.get('medication_name') or rx.get('name')).strip()
                     # Optional parts stay empty rather than guessed; the
                     # required ones were checked above.
@@ -6900,27 +7055,34 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                              "Xodim kirgach uni almashtirishi shart."),
                 }, ensure_ascii=False).encode('utf-8'))
 
-            # 14c. POST /api/admin/clean-patient-data (Reset patient records for production launch)
-            elif path == '/api/admin/clean-patient-data':
-                try:
-                    from scripts.clean_patient_data import clean_patient_database
-                    ok = clean_patient_database()
-                    if ok:
-                        self._set_json_headers(200)
-                        self.wfile.write(json.dumps({
-                            'success': True,
-                            'message': "Barcha test bemorlar ma'lumotlari tozalandi. Tizim ishga tayyor!"
-                        }, ensure_ascii=False).encode('utf-8'))
-                    else:
-                        self._set_json_headers(500)
-                        self.wfile.write(json.dumps({
-                            'error': "Tozalash jarayonida xatolik yuz berdi."
-                        }, ensure_ascii=False).encode('utf-8'))
-                except Exception as _e:
-                    self._set_json_headers(500)
-                    self.wfile.write(json.dumps({
-                        'error': f"Tozalashda tizim xatosi: {_e}"
-                    }, ensure_ascii=False).encode('utf-8'))
+            # 14c. POST /api/hr/duty-tariffs -> HR/Duty manager updates duty shift tariffs without requiring accounting:write
+            elif path == '/api/hr/duty-tariffs':
+                raw_dt = body.get('duty_tariffs') if isinstance(body.get('duty_tariffs'), dict) else body
+                if not isinstance(raw_dt, dict):
+                    self._send_validation_error("Navbatchilik tariflari obyekt bo'lishi kerak.", 'duty_tariffs')
+                    return
+                current_cfg = load_pricing()
+                dt = dict(current_cfg.get('duty_tariffs') or {})
+                allowed_keys = ('doctor_night', 'nurse_24h', 'sanitar_24h')
+                changed = False
+                for k in allowed_keys:
+                    if k in raw_dt and raw_dt[k] is not None:
+                        val, err = validate_amount(raw_dt[k], field=k)
+                        if err:
+                            self._send_validation_error(err, k)
+                            return
+                        dt[k] = round(val, 2)
+                        changed = True
+                if not changed:
+                    self._send_validation_error("Kamida bitta navbatchilik tarifi yuborilishi kerak.", 'duty_tariffs')
+                    return
+                current_cfg['duty_tariffs'] = dt
+                write_json_atomic(PRICING_PATH, current_cfg)
+                self._set_json_headers(200)
+                self.wfile.write(json.dumps({
+                    'message': "Navbatchilik tariflari saqlandi.",
+                    'duty_tariffs': dt
+                }, ensure_ascii=False).encode('utf-8'))
                 return
 
             # 15. POST /api/facility/rooms (Create Room)
@@ -7165,19 +7327,24 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
 
                 new_qty = float(item['quantity'])
                 if 'quantity' in body and body['quantity'] is not None:
+                    if isinstance(body['quantity'], bool):
+                        self._send_validation_error("Miqdor noto'g'ri.", 'quantity')
+                        return
                     try:
                         new_qty = float(body['quantity'])
-                        if new_qty <= 0 or new_qty > 500:
+                        if not math.isfinite(new_qty) or new_qty <= 0 or new_qty > 500:
                             self._send_validation_error("Miqdor 1 dan 500 gacha bo'lishi kerak.", 'quantity')
                             return
                     except (TypeError, ValueError):
                         self._send_validation_error("Miqdor noto'g'ri.", 'quantity')
                         return
                     if new_qty != float(item['quantity']):
+                        # Exact match (billing-<id> or billing-<id>-*) prevents billing-1 from matching billing-10
                         cur.execute("""
                             SELECT id FROM inventory_dispensings
-                            WHERE client_request_id LIKE ? AND status = 'completed'
-                        """, (f"billing-{item_id}%",))
+                            WHERE (client_request_id = ? OR client_request_id LIKE ?)
+                              AND status = 'completed'
+                        """, (f"billing-{item_id}", f"billing-{item_id}-%"))
                         if cur.fetchone():
                             self._send_validation_error(
                                 "Ombordan hisobdan chiqarilgan dorining miqdorini to'g'ridan-to'g'ri o'zgartirib bo'lmaydi. Qatorni o'chirib qayta qo'shing.", 'quantity')
@@ -7410,50 +7577,65 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 }, ensure_ascii=False).encode('utf-8'))
             elif path.startswith('/api/facility/beds/'):
                 bed_id = urllib.parse.unquote(path.replace('/api/facility/beds/', ''))
+                PHYSICAL_BED_STATES = {'operational', 'cleaning', 'maintenance', 'out_of_service'}
+                DERIVED_TO_PHYS = {'available': 'operational', 'occupied': 'operational', 'reserved': 'operational'}
+                parsed_rate = None
+                if 'daily_rate' in body and body['daily_rate'] is not None:
+                    parsed_rate, rerr = validate_amount(body['daily_rate'], field="Kunlik narx")
+                    if rerr:
+                        self._send_validation_error(rerr, 'daily_rate')
+                        return
+                parsed_status = None
+                if 'status' in body and body['status'] is not None:
+                    raw_st = str(body['status']).strip().lower()
+                    mapped_st = DERIVED_TO_PHYS.get(raw_st, raw_st)
+                    if mapped_st not in PHYSICAL_BED_STATES:
+                        self._send_validation_error("Karavot holati noto'g'ri (operational, cleaning, maintenance, out_of_service).", 'status')
+                        return
+                    parsed_status = mapped_st
+                parsed_type = None
+                if 'type' in body and body['type'] is not None:
+                    parsed_type = str(body['type']).strip()[:50]
+
                 rooms_file = os.path.join(BASE_DIR, 'data', 'clinic_rooms.json')
-                with open(rooms_file, 'r', encoding='utf-8') as f:
-                    r_data = json.load(f)
+                r_data = read_json_file(rooms_file, default={'floors': []})
 
                 updated = False
                 for fl in r_data.get('floors', []):
                     for r in fl.get('rooms', []):
                         for b in r.get('beds', []):
                             if b.get('bed_id') == bed_id:
-                                if 'daily_rate' in body:
-                                    b['daily_rate'] = float(body['daily_rate'])
-                                if 'type' in body:
-                                    b['type'] = body['type']
-                                if 'status' in body:
-                                    b['status'] = body['status']
+                                if parsed_rate is not None:
+                                    b['daily_rate'] = parsed_rate
+                                if parsed_type is not None:
+                                    b['type'] = parsed_type
+                                if parsed_status is not None:
+                                    b['status'] = parsed_status
                                 updated = True
 
                 if updated:
+                    sql_sets = []
+                    sql_vals = []
+                    if parsed_rate is not None:
+                        sql_sets.append("default_daily_rate = ?")
+                        sql_vals.append(parsed_rate)
+                    if parsed_type is not None:
+                        sql_sets.append("bed_type = ?")
+                        sql_vals.append(parsed_type)
+                    if parsed_status is not None:
+                        sql_sets.append("status = ?")
+                        sql_vals.append(parsed_status)
+                    if sql_sets:
+                        sql_vals.extend([bed_id, bed_id])
+                        cur.execute(f"UPDATE beds SET {', '.join(sql_sets)}, updated_at = CURRENT_TIMESTAMP WHERE id = ? OR bed_code = ?", tuple(sql_vals))
+                        conn.commit()
                     write_json_atomic(rooms_file, r_data)
-                    # Also synchronize directly with MySQL beds table
-                    try:
-                        sql_sets = []
-                        sql_vals = []
-                        if 'daily_rate' in body:
-                            sql_sets.append("default_daily_rate = ?")
-                            sql_vals.append(float(body['daily_rate']))
-                        if 'type' in body:
-                            sql_sets.append("bed_type = ?")
-                            sql_vals.append(body['type'])
-                        if 'status' in body:
-                            sql_sets.append("status = ?")
-                            sql_vals.append(body['status'])
-                        if sql_sets:
-                            sql_vals.extend([bed_id, bed_id])
-                            cur.execute(f"UPDATE beds SET {', '.join(sql_sets)}, updated_at = CURRENT_TIMESTAMP WHERE id = ? OR bed_code = ?", tuple(sql_vals))
-                            conn.commit()
-                    except Exception as _e_bed:
-                        print(f"[!] Warning: could not sync bed to MySQL: {_e_bed}")
 
                     self._set_json_headers(200)
-                    self.wfile.write(json.dumps({'message': f"{bed_id} karavot yangilandi"}).encode('utf-8'))
+                    self.wfile.write(json.dumps({'message': f"{bed_id} karavot yangilandi"}, ensure_ascii=False).encode('utf-8'))
                 else:
                     self._set_json_headers(404)
-                    self.wfile.write(json.dumps({'error': f"'{bed_id}' karavot topilmadi"}).encode('utf-8'))
+                    self.wfile.write(json.dumps({'error': f"'{bed_id}' karavot topilmadi"}, ensure_ascii=False).encode('utf-8'))
 
             # PUT /api/users/<id>: edit name, phone, role, staff link, block.
             #
@@ -7555,13 +7737,14 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         self._send_validation_error("Qaytarish jarayonidagi hisobdan xizmat o'chirib bo'lmaydi.", 'id')
                         return
 
-                    # Check if this invoice item was linked to warehouse medication dispensing
+                    # Exact match (billing-<id> or billing-<id>-*) prevents billing-1 from reversing billing-10
                     cur.execute("""
                         SELECT id, status FROM inventory_dispensings
-                        WHERE client_request_id LIKE ? AND status = 'completed'
-                    """, (f"billing-{item_id}%",))
-                    disp_row = cur.fetchone()
-                    if disp_row:
+                        WHERE (client_request_id = ? OR client_request_id LIKE ?)
+                          AND status = 'completed'
+                    """, (f"billing-{item_id}", f"billing-{item_id}-%"))
+                    disp_rows = cur.fetchall() or []
+                    for disp_row in disp_rows:
                         try:
                             inventory.reverse_dispensing(
                                 conn, disp_row['id'],
@@ -7569,7 +7752,11 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                                 actor=self._stock_actor()
                             )
                         except Exception as e_rev:
-                            print(f"[!] Warning: could not reverse inventory dispensing for item {item_id}: {e_rev}")
+                            conn.rollback()
+                            print(f"[!] Failed to reverse inventory dispensing for item {item_id}: {e_rev}")
+                            self._send_validation_error(
+                                "Ombordagi dori sarfini bekor qilib bo'lmadi — hisob qatori o'chirilmadi.", 'id')
+                            return
 
                     cur.execute("DELETE FROM invoice_items WHERE id = ?", (item_id,))
                     conn.commit()
@@ -7606,28 +7793,30 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(json.dumps({'success': True, 'message': 'Dossye muvaffaqiyatli o\'chirildi'}).encode('utf-8'))
 
             elif path.startswith('/api/doctor/prescriptions/'):
-                rx_id = path.replace('/api/doctor/prescriptions/', '')
+                rx_id = urllib.parse.unquote(path.replace('/api/doctor/prescriptions/', '')).strip()
                 cur.execute("DELETE FROM prescriptions WHERE id = ?", (rx_id,))
+                deleted = cur.rowcount
                 conn.commit()
+                if not deleted:
+                    self._set_json_headers(404)
+                    self.wfile.write(json.dumps({'error': 'Retsept topilmadi'}, ensure_ascii=False).encode('utf-8'))
+                    return
                 self._set_json_headers(200)
                 self.wfile.write(json.dumps({'message': 'Prescription deleted'}).encode('utf-8'))
 
             elif path.startswith('/api/patients/') or path.startswith('/api/crm/patients/'):
-                pid = urllib.parse.unquote(path.replace('/api/patients/', '').replace('/api/crm/patients/', ''))
+                pid = urllib.parse.unquote(path.replace('/api/patients/', '').replace('/api/crm/patients/', '')).strip()
+                cur.execute("SELECT id, full_name, patient_code FROM patients WHERE id = ? OR patient_code = ?", (pid, pid))
+                p_rows = cur.fetchall()
+                if not p_rows:
+                    self._set_json_headers(404)
+                    self.wfile.write(json.dumps({'error': 'Bemor topilmadi.'}, ensure_ascii=False).encode('utf-8'))
+                    return
+                target_ids = [r['id'] if isinstance(r, dict) or hasattr(r, 'keys') else r[0] for r in p_rows]
+                dossier_dir = os.path.realpath(os.path.join(BASE_DIR, 'data', 'patient_dossiers'))
                 cur.execute("SET FOREIGN_KEY_CHECKS = 0;")
                 try:
-                    # Never match on full_name: names are not unique, and the bed
-                    # board once sent a name here, wiping every namesake's records.
-                    cur.execute("SELECT id, full_name, patient_code FROM patients WHERE id = ? OR patient_code = ?", (pid, pid))
-                    p_rows = cur.fetchall()
-                    target_ids = [r[0] for r in p_rows] if p_rows else [pid]
-    
                     for tid in target_ids:
-                        # Same two traps as the admission delete: cascades do not
-                        # fire while FOREIGN_KEY_CHECKS is off, and a subquery on
-                        # `invoices` collides with the triggers that write to it.
-                        # Visit invoices (consultation, outpatient) hang off the
-                        # patient's appointments rather than a stay.
                         cur.execute("SELECT id FROM invoices WHERE admission_id IN (SELECT id FROM admissions WHERE patient_id = ?) "
                                     "OR appointment_id IN (SELECT id FROM appointments WHERE patient_id = ?)", (tid, tid))
                         _inv_ids = [r['id'] for r in cur.fetchall()]
@@ -7637,29 +7826,22 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                             cur.execute(f"DELETE FROM invoice_items WHERE invoice_id IN ({_marks})", tuple(_inv_ids))
                             cur.execute(f"DELETE FROM invoices WHERE id IN ({_marks})", tuple(_inv_ids))
                         cur.execute("DELETE FROM medication_administrations WHERE patient_id = ?", (tid,))
-                        # These key on the stay, not the patient, and with
-                        # FOREIGN_KEY_CHECKS off nothing cascades: a later stay
-                        # given the same id would inherit the deleted patient's
-                        # logs and bed moves. Same as the single-stay delete.
                         cur.execute("SELECT id FROM admissions WHERE patient_id = ?", (tid,))
                         _adm_ids = [r['id'] for r in cur.fetchall()]
                         if _adm_ids:
                             _am = ','.join(['?'] * len(_adm_ids))
                             cur.execute(f"DELETE FROM daily_logs WHERE admission_id IN ({_am})", tuple(_adm_ids))
                             cur.execute(f"DELETE FROM bed_transfers WHERE admission_id IN ({_am})", tuple(_adm_ids))
-                        # 'operational', not 'available': the latter is a value the
-                        # v_bed_live_status view derives, and beds.status rejects it.
                         cur.execute("UPDATE beds SET status = 'operational' WHERE id IN (SELECT bed_id FROM admissions WHERE patient_id = ?)", (tid,))
                         cur.execute("DELETE FROM admissions WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM medical_histories WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM prescriptions WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM doctor_daily_notes WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM discharge_epicrises WHERE patient_id = ?", (tid,))
-                        # Remove physical PDF dossier files from disk
                         cur.execute("SELECT file_path FROM patient_dossiers WHERE patient_id = ?", (tid,))
                         for _pdf_row in cur.fetchall():
                             _fp = _pdf_row.get('file_path') if isinstance(_pdf_row, dict) else _pdf_row[0]
-                            if _fp and os.path.exists(_fp):
+                            if _fp and os.path.exists(_fp) and os.path.realpath(_fp).startswith(dossier_dir + os.sep):
                                 try:
                                     os.remove(_fp)
                                 except Exception:
@@ -7670,37 +7852,28 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         cur.execute("DELETE FROM appointments WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM patient_dossiers WHERE patient_id = ?", (tid,))
                         cur.execute("DELETE FROM patients WHERE id = ?", (tid,))
-    
-                        conn.commit()
-                        self._set_json_headers(200)
-                        self.wfile.write(json.dumps({'message': 'Patient and all linked clinical & billing records deleted'}).encode('utf-8'))
+
+                    conn.commit()
+                    self._set_json_headers(200)
+                    self.wfile.write(json.dumps({'message': 'Patient and all linked clinical & billing records deleted'}).encode('utf-8'))
                 finally:
                     cur.execute("SET FOREIGN_KEY_CHECKS = 1;")
 
             elif path.startswith('/api/admissions/'):
-                adm_id = urllib.parse.unquote(path.replace('/api/admissions/', ''))
+                adm_id = urllib.parse.unquote(path.replace('/api/admissions/', '')).strip()
+                cur.execute("SELECT id, patient_id FROM admissions WHERE id = ?", (adm_id,))
+                adm_row = cur.fetchone()
+                if not adm_row:
+                    self._set_json_headers(404)
+                    self.wfile.write(json.dumps({'error': 'Yotqizish topilmadi.'}, ensure_ascii=False).encode('utf-8'))
+                    return
+                adm_pid = adm_row['patient_id'] if isinstance(adm_row, dict) or hasattr(adm_row, 'keys') else adm_row[1]
                 cur.execute("SET FOREIGN_KEY_CHECKS = 0;")
                 try:
-                    # Reset beds to operational only if the admission was active
                     cur.execute("UPDATE beds SET status = 'operational' WHERE id IN (SELECT bed_id FROM admissions WHERE id = ? AND status = 'active')", (adm_id,))
                     cur.execute("DELETE FROM consultations WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM treatment_plans WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM patient_referrals WHERE admission_id = ?", (adm_id,))
-                    # Children of the invoice are removed explicitly, and by literal
-                    # id rather than through a subquery on `invoices`.
-                    #
-                    # Two traps sit here. Their foreign keys are ON DELETE CASCADE,
-                    # but FOREIGN_KEY_CHECKS is disabled just above (a PRAGMA carried
-                    # over from the SQLite era) and MySQL skips cascades while checks
-                    # are off, so the rows were orphaned. And because an invoice id is
-                    # derived from its admission id, a later admission that reused the
-                    # id inherited those lines and billed a new patient for the
-                    # previous one's stay.
-                    #
-                    # The id list also cannot come from a subquery: triggers on
-                    # payments and invoice_items update `invoices`, and MySQL refuses
-                    # (error 1442) to let a trigger write to a table the invoking
-                    # statement already names.
                     cur.execute("SELECT id FROM invoices WHERE admission_id = ?", (adm_id,))
                     _inv_ids = [r['id'] for r in cur.fetchall()]
                     if _inv_ids:
@@ -7711,8 +7884,15 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     cur.execute("DELETE FROM medication_administrations WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM prescriptions WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM daily_logs WHERE admission_id = ?", (adm_id,))
+                    cur.execute("DELETE FROM doctor_daily_notes WHERE admission_id = ?", (adm_id,))
+                    cur.execute("DELETE FROM discharge_epicrises WHERE admission_id = ?", (adm_id,))
+                    cur.execute("DELETE FROM patient_dossiers WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM bed_transfers WHERE admission_id = ?", (adm_id,))
                     cur.execute("DELETE FROM admissions WHERE id = ?", (adm_id,))
+                    if adm_pid:
+                        cur.execute("SELECT COUNT(*) FROM admissions WHERE patient_id = ? AND status = 'active'", (adm_pid,))
+                        if (cur.fetchone()[0] or 0) == 0:
+                            cur.execute("UPDATE patients SET status = 'discharged' WHERE id = ? AND status = 'active'", (adm_pid,))
                     conn.commit()
                     self._set_json_headers(200)
                     self.wfile.write(json.dumps({'message': 'Admission and linked records deleted'}).encode('utf-8'))
@@ -7720,9 +7900,14 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                     cur.execute("SET FOREIGN_KEY_CHECKS = 1;")
 
             elif path.startswith('/api/staff/') or path.startswith('/api/hr/staff/'):
-                stf_id = urllib.parse.unquote(path.replace('/api/staff/', '').replace('/api/hr/staff/', ''))
+                stf_id = urllib.parse.unquote(path.replace('/api/staff/', '').replace('/api/hr/staff/', '')).strip()
                 cur.execute("UPDATE staff SET is_active = 0 WHERE id = ?", (stf_id,))
+                affected = cur.rowcount
                 conn.commit()
+                if not affected:
+                    self._set_json_headers(404)
+                    self.wfile.write(json.dumps({'error': 'Xodim topilmadi.'}, ensure_ascii=False).encode('utf-8'))
+                    return
                 self._set_json_headers(200)
                 self.wfile.write(json.dumps({'message': 'Staff member deactivated'}).encode('utf-8'))
 

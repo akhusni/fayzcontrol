@@ -94,14 +94,16 @@ def ensure_schema(conn):
     except Exception as e:
         print(f"[!] Could not widen audit_logs.action_type ({e}). "
               f"Authentication events will not be recorded.")
-        _schema_checked = True   # do not retry on every request
 
 
 # How long the trail is kept. Two years by default -- generous, because this is
 # a medical audit trail and how long it must be retained is a decision for the
 # clinic and its regulator, not for this file. Set FMH_AUDIT_KEEP_DAYS to 0 to
 # keep everything for ever.
-KEEP_DAYS = int(os.environ.get('FMH_AUDIT_KEEP_DAYS', 730))
+try:
+    KEEP_DAYS = max(0, int(os.environ.get('FMH_AUDIT_KEEP_DAYS') or 730))
+except (TypeError, ValueError):
+    KEEP_DAYS = 730
 
 _index_checked = False
 
@@ -137,7 +139,6 @@ def ensure_index(conn):
         _index_checked = True
     except Exception as e:
         print(f"[!] Could not index audit_logs by timestamp: {e}")
-        _index_checked = True
 
 
 def prune(conn, keep_days=None):
@@ -224,20 +225,25 @@ def scrub_secrets(conn):
     # plain LIKE matched every row ever masked too (2,600+ locally), so each
     # start re-read and re-parsed all of them. ICU regex (MySQL 8) has the
     # lookahead; if it is refused, fall back to the broad LIKE.
-    pending = r'"[^"]*password[^"]*": *"(?!' + re.escape(REDACTED) + '")'
+    pending = r'"[^"]*(?:password|token|secret|api_key)[^"]*": *"(?!' + re.escape(REDACTED) + '")'
     for column in ('new_data_json', 'old_data_json'):
-        # The LIKE narrows a full-table read to the few rows that mention a
-        # password key at all; the JSON is then checked properly in Python.
+        # Narrow the full-table scan to rows mentioning any secret key name.
         try:
             cur.execute(f"SELECT id, {column} AS doc FROM audit_logs "
-                        f"WHERE CAST({column} AS CHAR) LIKE '%%password%%' "
+                        f"WHERE (CAST({column} AS CHAR) LIKE '%%password%%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%%token%%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%%secret%%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%%api_key%%') "
                         f"AND CAST({column} AS CHAR) REGEXP ?", (pending,))
         except Exception as e:
             print(f"[i] audit scrub: regex filter unavailable ({e}); reading every candidate row.")
             conn.rollback()
             cur = conn.cursor()
             cur.execute(f"SELECT id, {column} AS doc FROM audit_logs "
-                        f"WHERE CAST({column} AS CHAR) LIKE '%password%'")
+                        f"WHERE CAST({column} AS CHAR) LIKE '%password%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%token%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%secret%' "
+                        f"   OR CAST({column} AS CHAR) LIKE '%api_key%'")
         rows = cur.fetchall() or []
         for r in rows:
             raw = r['doc'] if hasattr(r, 'keys') else r[1]
@@ -338,6 +344,35 @@ def record(conn, entity_name, entity_id, action_type,
         ))
         conn.commit()
     except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        # Retry with performed_by_staff_id=NULL if staff FK row is missing
+        if 'foreign key' in str(e).lower() and _staff_id_for(user):
+            try:
+                cur = conn.cursor()
+                cur.execute("""
+                    INSERT INTO audit_logs
+                        (entity_name, entity_id, action_type, old_data_json, new_data_json,
+                         performed_by_staff_id, ip_address, timestamp)
+                    VALUES (?, ?, ?, ?, ?, NULL, ?, ?)
+                """, (
+                    str(entity_name)[:64],
+                    str(entity_id)[:64],
+                    action_type,
+                    json.dumps(old_data, ensure_ascii=False, default=str) if old_data else None,
+                    json.dumps(payload_new, ensure_ascii=False, default=str),
+                    (ip_address or '')[:64] or None,
+                    _dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                ))
+                conn.commit()
+                return
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
         print(f"[!] Audit write failed ({entity_name}/{entity_id}/{action_type}): {e}")
 
 
@@ -373,7 +408,14 @@ _ENTITY_BY_PREFIX = [
     ('/api/accounting/medicine-links', 'medication_aliases'),
     ('/api/accounting/invoice-items', 'invoice_items'),
     ('/api/accounting/duration', 'admissions'),
-    ('/api/accounting/transaction', 'accounting_transactions'),
+    ('/api/owner/accounting', 'owner_accounting_transactions'),
+    ('/api/dossiers', 'patient_dossiers'),
+    ('/api/referrals', 'patient_referrals'),
+    ('/api/nursery', 'medication_administrations'),
+    ('/api/consultations', 'consultations'),
+    ('/api/treatment-plans', 'treatment_plans'),
+    ('/api/duty-schedule', 'duty_schedule'),
+    ('/api/hr/duty-tariffs', 'pricing_config'),
     ('/api/admissions', 'admissions'),
     ('/api/payments', 'payments'),
     ('/api/patients', 'patients'),
@@ -419,7 +461,11 @@ def action_for(method, path):
     if path.startswith('/api/admissions') and method == 'POST':
         return 'CHECK_IN'
     if path.rstrip('/').endswith('/payments') or '/payments' in path:
-        return 'PAYMENT_RECEIVED' if method == 'POST' else 'UPDATE'
+        if method == 'POST':
+            return 'PAYMENT_RECEIVED'
+        if method == 'DELETE':
+            return 'DELETE'
+        return 'UPDATE'
     return {'POST': 'CREATE', 'PUT': 'UPDATE', 'DELETE': 'DELETE'}.get(method, 'UPDATE')
 
 

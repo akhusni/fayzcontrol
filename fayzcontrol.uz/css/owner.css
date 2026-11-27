@@ -9,7 +9,6 @@
    Harmonious medical aesthetic: teal = in, coral = out, emerald = net, lavender = debt.
    ========================================================================== */
 
-:root,
 [data-theme="night"] {
   --own-in: #5eead4;
   --own-in-soft: rgba(94, 234, 212, 0.14);

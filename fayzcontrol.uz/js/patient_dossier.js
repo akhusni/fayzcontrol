@@ -123,7 +123,9 @@
             el.pdfModalIframe.contentWindow.focus();
             el.pdfModalIframe.contentWindow.print();
           } catch (err) {
-            window.print();
+            if (el.pdfModalIframe.src) {
+              window.open(el.pdfModalIframe.src, '_blank', 'noopener,noreferrer');
+            }
           }
         }
       });

@@ -97,8 +97,10 @@
           ? state.meta.treatment_basis.map(v => [v, BASIS_LABEL[v] || v])
           : state.meta.risk_levels.map(v => [v, RISK_LABEL[v] || v]);
         const isRisk = f.name !== 'treatment_basis';
+        const blankLabel = isRisk ? '— Baholanmagan —' : '— Tanlang —';
         return `<div class="field">${label}
           <select id="f-${f.name}" name="${f.name}" ${isRisk ? 'data-risk="1"' : ''}>
+            <option value="" selected>${blankLabel}</option>
             ${vocab.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}
           </select>${hint}</div>`;
       }
@@ -137,7 +139,7 @@
     // Colour the risk selects by severity as they change.
     form.querySelectorAll('select[data-risk]').forEach(sel => {
       const paint = () => {
-        sel.className = 'risk-' + sel.value;
+        sel.className = sel.value ? ('risk-' + sel.value) : '';
       };
       sel.addEventListener('change', paint);
       paint();
@@ -367,8 +369,9 @@
         dobField.value = `${patient.birth_year}-01-01`;
       }
     }
-    if (allergy && !document.getElementById('f-drug_allergies').value) {
-      document.getElementById('f-drug_allergies').value = allergy;
+    const allergyField = document.getElementById('f-drug_allergies');
+    if (allergy && allergyField && !allergyField.value) {
+      allergyField.value = allergy;
     }
 
     document.querySelectorAll('.queue-item').forEach(b => b.classList.remove('selected'));
@@ -472,11 +475,13 @@
   async function searchPatients(term) {
     const host = document.getElementById('search-results');
     if (!term || term.length < 2) { host.innerHTML = ''; return; }
-    if (!state.patients.length) {
+    const nowMs = Date.now();
+    if (!state.patients.length || (nowMs - (state.patientsLoadedAt || 0)) > 30000) {
       try {
         const res = await fetch('/api/crm/patients');
         if (!res.ok) return;
         state.patients = await res.json();
+        state.patientsLoadedAt = nowMs;
       } catch (e) { return; }
     }
     const q = term.toLowerCase();
@@ -576,7 +581,7 @@
         <div class="pr-clinic">FAYZ MEDICAL HOUSE</div>
         <div class="pr-doc">${esc(docTitle)}</div>
         <div class="pr-meta">
-          Toshkent sh., Yunusobod t. &nbsp;·&nbsp; Litsenziya №: KM-8842/2022 &nbsp;·&nbsp;
+          Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A &nbsp;·&nbsp; +998 71 209-99-10 / +998 90 372-03-03 &nbsp;·&nbsp;
           Chop etilgan: ${p(now.getDate())}.${p(now.getMonth() + 1)}.${now.getFullYear()}
           ${p(now.getHours())}:${p(now.getMinutes())}
         </div>

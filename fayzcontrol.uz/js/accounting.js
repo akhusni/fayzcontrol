@@ -188,12 +188,8 @@
         }
       } catch (e) {}
 
-      if (!accountingData) {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          try { accountingData = JSON.parse(stored); } catch(e) {}
-        }
-      }
+      // Purge any legacy browser-cached financial ledger (server is single source of truth)
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
 
       if (!accountingData) {
         accountingData = {
@@ -204,8 +200,8 @@
             mfo: "00440",
             bank_account: "20208000900540192001",
             bank_name: "ATB \"Kapitalbank\" Toshkent sh. BXM",
-            address: "Toshkent shahri, Olmazor tumani, Qorasaroy ko'chasi 14-uy",
-            phones: ["+998 71 200-44-00", "+998 90 999-44-00"]
+            address: "Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A",
+            phones: ["+998 71 209-99-10", "+998 90 372-03-03"]
           },
           patients_billing: [],
           transactions: [],
@@ -219,18 +215,8 @@
         accountingData.medication_purchases = [];
       }
 
-      // Ensure pharmacy_stock exists
-      if (!accountingData.pharmacy_stock || !Array.isArray(accountingData.pharmacy_stock) || accountingData.pharmacy_stock.length === 0) {
-        accountingData.pharmacy_stock = [
-          { "id": "med-1", "name": "Reamberin eritmasi (400ml)", "group": "Detoksikatsiya / Antioksidant", "stock": 85, "unit": "flakon", "unit_price": 38000, "status": "adequate" },
-          { "id": "med-2", "name": "Gemodez-N eritmasi (200ml)", "group": "Detoksikatsiya", "stock": 120, "unit": "flakon", "unit_price": 25000, "status": "adequate" },
-          { "id": "med-3", "name": "Meksidol inyeksiyasi (5ml №5)", "group": "Neyroprotektor", "stock": 45, "unit": "quti", "unit_price": 82000, "status": "adequate" },
-          { "id": "med-4", "name": "Essensiale Forte N (ampula №5)", "group": "Gepatoprotektor", "stock": 30, "unit": "quti", "unit_price": 115000, "status": "adequate" },
-          { "id": "med-5", "name": "Relanium / Diazepam (2ml №10)", "group": "Sedativ / Anksiolitik", "stock": 12, "unit": "quti", "unit_price": 65000, "status": "low" },
-          { "id": "med-6", "name": "Geptral / Ademetionin (400mg №5)", "group": "Gepatoprotektor", "stock": 25, "unit": "quti", "unit_price": 240000, "status": "adequate" },
-          { "id": "med-7", "name": "Vitamin C (5% 2ml №10)", "group": "Vitaminlar", "stock": 90, "unit": "quti", "unit_price": 18000, "status": "adequate" },
-          { "id": "med-8", "name": "Magniy Sulfat (25% 10ml №10)", "group": "Sedativ / Antigipertenziv", "stock": 60, "unit": "quti", "unit_price": 22000, "status": "adequate" }
-        ];
+      if (!accountingData.pharmacy_stock || !Array.isArray(accountingData.pharmacy_stock)) {
+        accountingData.pharmacy_stock = [];
       }
 
       // The payroll is never taken from the browser cache: it is the
@@ -427,9 +413,7 @@
   }
 
   function saveData() {
-    if (accountingData) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(accountingData));
-    }
+    // Financial data lives exclusively on the server; never persist PHI/ledger to localStorage.
   }
 
   // The month's pay, from the server (GET /api/hr/payroll): base salary
@@ -455,6 +439,14 @@
 
   async function loadPayroll() {
     const month = currentPayrollMonth();
+    if (window.FMH_Session && window.FMH_Session.get()) {
+      const canPayroll = window.FMH_Session.can('hr', 'read') || window.FMH_Session.can('accounting', 'write') || window.FMH_Session.can('owner', 'read');
+      if (!canPayroll) {
+        accountingData.payroll_lines = [];
+        accountingData.payroll_info = { month, error: "Maosh hisobi faqat buxgalteriya va kadrlar bo'limiga ko'rinadi." };
+        return;
+      }
+    }
     let res;
     try {
       res = await fetch('/api/hr/payroll?month=' + encodeURIComponent(month));
@@ -1469,19 +1461,22 @@
     const totalAll = statsionarAmt + kunlikAmt + ambulatorAmt + consultAmt + pharmacyAmt;
     const calcPct = (amt) => totalAll > 0 ? Math.round((amt / totalAll) * 100) : 0;
 
+    const rShared = OFFICIAL_RATES.statsionar_shared?.rate;
+    const rFull = OFFICIAL_RATES.statsionar_full_room?.rate;
+    const rDay = OFFICIAL_RATES.kunlik_statsionar?.rate;
     const depts = [
-      { name: "Statsionar Davolanish (720 ming / 1.1 mln)", amount: statsionarAmt, color: "#38bdf8", pct: calcPct(statsionarAmt) },
-      { name: "Kunlik Statsionar (630 ming / kun)", amount: kunlikAmt, color: "#10b981", pct: calcPct(kunlikAmt) },
-      { name: "Ambulator Muolajalar (310 ming & 500 ming)", amount: ambulatorAmt, color: "#a855f7", pct: calcPct(ambulatorAmt) },
+      { name: rShared && rFull ? `Statsionar Davolanish (${formatUZS(rShared)} / ${formatUZS(rFull)})` : "Statsionar Davolanish", amount: statsionarAmt, color: "var(--primary)", pct: calcPct(statsionarAmt) },
+      { name: rDay ? `Kunlik Statsionar (${formatUZS(rDay)} / kun)` : "Kunlik Statsionar", amount: kunlikAmt, color: "var(--success, #10b981)", pct: calcPct(kunlikAmt) },
+      { name: "Ambulator Muolajalar", amount: ambulatorAmt, color: "#a855f7", pct: calcPct(ambulatorAmt) },
       { name: "Shifokor Konsultatsiyalari", amount: consultAmt, color: "#818cf8", pct: calcPct(consultAmt) },
-      { name: "Farmakologiya & Qo'shimcha Xizmatlar", amount: pharmacyAmt, color: "#f59e0b", pct: calcPct(pharmacyAmt) }
+      { name: "Farmakologiya & Qo'shimcha Xizmatlar", amount: pharmacyAmt, color: "var(--warning, #f59e0b)", pct: calcPct(pharmacyAmt) }
     ];
 
     container.innerHTML = depts.map(d => {
       return `
         <div class="dept-bar-item">
           <div class="dept-bar-labels">
-            <span style="color: #ffffff;">${d.name}</span>
+            <span style="color: var(--text-primary); font-weight: 600;">${esc(d.name)}</span>
             <span style="font-family: var(--font-mono); color: ${d.color};">${formatUZS(d.amount)} (${d.pct}%)</span>
           </div>
           <div class="dept-progress-bg">
@@ -1548,10 +1543,10 @@
       const innDisplay = clinic.inn || "309812456";
       const mfoDisplay = clinic.mfo || "00444";
       const bankAccDisplay = clinic.bank_account || "20208000900123456001";
-      const addressDisplay = clinic.address || "Toshkent sh., Chilonzor tumani, Muqimiy ko'chasi 44-uy";
+      const addressDisplay = clinic.address || "Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A";
       const phoneDisplay = Array.isArray(clinic.phones)
-        ? clinic.phones.join(', ')
-        : (clinic.phone || "+998 71 200-44-00");
+        ? clinic.phones.join(' / ')
+        : (clinic.phone || "+998 71 209-99-10 / +998 90 372-03-03");
 
       const now = new Date();
       const dateFormatted = `${now.getDate().toString().padStart(2, '0')}.${(now.getMonth() + 1).toString().padStart(2, '0')}.${now.getFullYear()}`;
@@ -2279,9 +2274,7 @@
     if (!item) return;
     const currentQty = Number(item.quantity) || 1;
     if (currentQty <= 1) {
-      if (confirm(`"${item.service_name}" xizmatini hisobdan butunlay o'chirmoqchimisiz?`)) {
-        await deleteItem(itemId);
-      }
+      await deleteItem(itemId);
       return;
     }
     await updateInvoiceItemApi(itemId, { quantity: currentQty - 1 });
@@ -2372,7 +2365,14 @@
   async function deleteItem(itemId) {
     const item = currentInvoiceItems.find(it => it.id === itemId);
     const itemName = item ? item.service_name : 'Xizmat';
-    if (!confirm(`Haqiqatan ham "${itemName}" xizmatini hisobdan o'chirmoqchimisiz?`)) {
+    const ok = await window.fmhConfirm({
+      title: "Xizmatni O'chirish",
+      message: `Haqiqatan ham <strong>${esc(itemName)}</strong> xizmatini hisobdan o'chirmoqchimisiz?`,
+      confirmText: "O'chirish",
+      cancelText: "Bekor qilish",
+      type: 'danger'
+    });
+    if (!ok) {
       return;
     }
     try {
@@ -2770,7 +2770,7 @@
     }
 
     const newTxn = {
-      id: `TXN-2026-${Date.now().toString().slice(-6)}`,
+      id: `TXN-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`,
       type: "expense",
       category: "incasso",
       // The server keeps only the title (as the journal description), so
@@ -2873,6 +2873,7 @@
           patient_name: name,
           patient_phone: phone,
           bed_id: bedId || null,
+          attending_doctor_id: doctor || null,
           daily_price: pkg.rate,
           program_type: pkgKey,
           start_date: getTodayISO(),
@@ -3029,7 +3030,7 @@
     }
 
     const newTxn = {
-      id: `TXN-2026-${Date.now().toString().slice(-6)}`,
+      id: `TXN-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`,
       type: type,
       category: category,
       title: title,
@@ -4373,35 +4374,14 @@
   }
 
   // ============================================================
-  // THEME ENGINE
+  // THEME ENGINE (delegated to unified theme_engine.js)
   // ============================================================
   function applyTheme(theme) {
-    if (window.FMH_Theme) {
-      window.FMH_Theme.set(theme);
-      return;
-    }
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.className = `accounting-portal ${theme}-mode`;
-    localStorage.setItem('fmh_theme', theme);
-
-    const btn = document.getElementById('accounting-theme-toggle');
-    if (btn) {
-      if (theme === 'day') {
-        btn.innerHTML = '<i class="fas fa-moon" style="color: #6366f1;"></i> <span>Tungi</span>';
-      } else {
-        btn.innerHTML = '<i class="fas fa-sun" style="color: #fbbf24;"></i> <span>Kunduzgi</span>';
-      }
-    }
+    if (window.FMH_Theme) window.FMH_Theme.set(theme);
   }
 
   function toggleTheme() {
-    if (window.FMH_Theme) {
-      return window.FMH_Theme.toggle();
-    }
-    const current = localStorage.getItem('fmh_theme') || 'night';
-    const next = current === 'day' ? 'night' : 'day';
-    applyTheme(next);
-    showToast(next === 'day' ? '☀️ Kunduzgi rejim yoqildi' : '🌙 Tungi rejim yoqildi', 'info');
+    if (window.FMH_Theme) return window.FMH_Theme.toggle();
   }
 
   // Export globally
@@ -4420,7 +4400,7 @@
     if (window.FMH_Print) {
       window.FMH_Print.patientReceipt({
         full_name: patientName,
-        patient_code: billId || 'FMH-2026'
+        patient_code: billId || `FMH-${new Date().getFullYear()}`
       }, {
         // The whole invoice, not just this payment: the receipt used to claim
         // the bill equalled the amount handed over, which hid the balance and
@@ -4657,10 +4637,12 @@
       return;
     }
 
+    const payoutMethod = document.getElementById('referrals-payout-method')?.value || 'cash';
+    const methodLabels = { cash: 'Naqd', terminal: 'Terminal / Karta', payme_click: 'Click / Payme', bank_wire: "Bank o'tkazma" };
     const amt = Number(ref.calculated_amount) || 0;
     const confirmed = await fmhConfirm({
       title: "Bonus To'lovini Tasdiqlash",
-      message: `<strong>${esc(ref.doctor_name)}</strong> ga <strong>${formatUZS(amt)}</strong> bonus to'lab yuborilsinmi?<br><small style="color:var(--text-secondary);">(Bemor: ${esc(ref.patient_name)})</small>`,
+      message: `<strong>${esc(ref.doctor_name)}</strong> ga <strong>${formatUZS(amt)}</strong> bonus (${esc(methodLabels[payoutMethod] || payoutMethod)}) to'lab yuborilsinmi?<br><small style="color:var(--text-secondary);">(Bemor: ${esc(ref.patient_name)})</small>`,
       confirmText: "To'lab yuborish",
       cancelText: "Bekor qilish",
       type: 'primary'
@@ -4673,7 +4655,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           referral_id: refId,
-          payment_method: 'cash'
+          payment_method: payoutMethod
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -4773,9 +4755,8 @@
   };
 
   function start() {
-    const saved = localStorage.getItem('fmh_theme') || 'night';
-    applyTheme(saved);
-    init();
+    const waitSess = (window.FMH_Session && window.FMH_Session.ready) ? window.FMH_Session.ready : Promise.resolve(null);
+    waitSess.finally(() => init());
   }
 
   if (document.readyState === 'loading') {

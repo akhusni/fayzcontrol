@@ -188,7 +188,42 @@
     }
   }
 
+  let isKitchenOnlyMode = false;
+
   async function fetchLiveBedsAndAdmissions() {
+    const canAdmRead = !window.FMH_Session || !window.FMH_Session.get() || window.FMH_Session.can('admissions', 'read');
+    const canKitchenRead = window.FMH_Session && window.FMH_Session.can('kitchen', 'read');
+    if (!canAdmRead && canKitchenRead) {
+      isKitchenOnlyMode = true;
+      try {
+        const kRes = await fetch('/api/kitchen/diet');
+        if (kRes.ok) {
+          const data = await kRes.json();
+          const list = Array.isArray(data.patients) ? data.patients : [];
+          bookings = list.map(p => ({
+            id: p.admission_id || p.bed_id,
+            bed_id: p.bed_id,
+            patient_id: p.patient_id,
+            patient_code: p.patient_code || '',
+            patient_name: p.patient_name || 'Bemor',
+            patient_phone: '',
+            doctor: 'Oshxona / Parhez rejimi',
+            program: p.program_type || 'Statsionar ovqatlanish',
+            daily_rate: null,
+            start_date: p.admission_date || getTodayStr(),
+            end_date: p.planned_end_date || getOffsetDateStr(1),
+            notes: p.medical_allergies ? `Allergiya: ${p.medical_allergies}` : '',
+            status: 'active',
+            is_full_room: p.program_type === 'statsionar_full_room'
+          }));
+          liveFetchFailed = false;
+        }
+      } catch (e) {
+        noteLiveFetchFailure();
+      }
+      return;
+    }
+
     try {
       const [bedsRes, admRes] = await Promise.all([
         fetch('/api/beds'),
@@ -201,8 +236,7 @@
 
       if (admRes.ok) {
         const liveAdmissions = await admRes.json();
-        // A missing phone or rate stays empty: showing a made-up number
-        // ('+998 90 000 00 00', 720 000) looked like real patient data.
+        const fullRoomRate = (window.FMH_Pricing && window.FMH_Pricing.rate('statsionar_full_room')) || 1100000;
         bookings = liveAdmissions.filter(adm => adm.status === 'active').map(adm => ({
           id: adm.id,
           bed_id: adm.bed_id,
@@ -217,15 +251,10 @@
           end_date: adm.planned_end_date,
           notes: adm.admission_notes || '',
           status: 'active',
-          // The server decides "whole room" by programme; the price test is
-          // kept for stays booked before the programme id existed.
-          is_full_room: adm.program_type === 'statsionar_full_room' || Number(adm.daily_price) >= 1100000
+          is_full_room: adm.program_type === 'statsionar_full_room' || (fullRoomRate > 0 && Number(adm.daily_price) >= fullRoomRate)
         }));
-        saveBookings();
         if (bedsRes.ok) liveFetchFailed = false;
       } else {
-        // Keep the last good list. Clearing it made every bed flash "free"
-        // whenever one refresh failed (server restart, lost session, Wi-Fi).
         noteLiveFetchFailure();
       }
     } catch (e) {
@@ -262,42 +291,27 @@
       renderDashboard();
       if (window.FMH_Pricing) window.FMH_Pricing.ready.then(() => renderDashboard());
 
-      // Real-time periodic refresh every 4s
+      // Purge any legacy localStorage booking ghosts — MySQL is the sole source of truth
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+
+      // Real-time periodic refresh every 12s
       setInterval(async () => {
-    if (document.hidden) return;
+        if (document.hidden) return;
         try {
           await fetchLiveBedsAndAdmissions();
           refreshBedStatuses();
           renderDashboard();
         } catch (e) {}
       }, 12000);
-
-      window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_KEY) {
-          try {
-            bookings = JSON.parse(e.newValue);
-            refreshBedStatuses();
-            renderDashboard();
-          } catch (err) {}
-        }
-      });
     } catch (error) {
       console.error('Failed to load clinic blueprint data:', error);
     }
   }
 
-  // Guards the bookings sync against feeding itself. saveBookings() dispatches
-  // 'fmh_bookings_updated', and the listener for that event calls
-  // sanitizeConflictedBookings(), which ends by calling saveBookings() again.
-  // Because dispatchEvent() is synchronous, that cycle recursed until the stack
-  // overflowed ("Maximum call stack size exceeded") as soon as the page had any
-  // real bookings to sanitize. The flag suppresses only the echo back out while
-  // an incoming update is being applied; updates from other portals such as
-  // reception.js are still received and still broadcast normally.
   let applyingBookingUpdate = false;
 
   function saveBookings() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    // Bookings live exclusively in MySQL; never write PHI/occupancy to localStorage.
     if (applyingBookingUpdate) return;
     window.dispatchEvent(new CustomEvent('fmh_bookings_updated', { detail: bookings }));
   }
@@ -592,18 +606,6 @@
       });
     }
 
-    // Cross-tab and Cross-portal live synchronizer
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_KEY) {
-        try {
-          bookings = JSON.parse(e.newValue || '[]');
-          sanitizeConflictedBookings();
-          refreshBedStatuses();
-          renderDashboard();
-        } catch (err) {}
-      }
-    });
-
     window.addEventListener('fmh_bookings_updated', (e) => {
       if (e.detail && !applyingBookingUpdate) {
         applyingBookingUpdate = true;
@@ -855,9 +857,9 @@
               </div>
             </div>
             <div class="bed-pod-footer" style="display: flex; gap: 4px;">
-              <button class="btn-smart-action btn-edit" onclick="event.stopPropagation(); window.FMH_Building.openBookingModal('${p.booking_id}')" title="Ma'lumotlarni ko'rish va karavotni almashtirish"><i class="fas fa-eye"></i> Ko'rish</button>
-              <button class="btn-smart-action" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);" onclick="event.stopPropagation(); window.FMH_Building.goToReception()" title="Qabul Qabulxonada rasmiylashtiriladi (karavot ${bed.next_free_date} dan bo'sh)"><i class="fas fa-plus-circle"></i> Keyinga Bron</button>
-              <button class="btn-smart-action btn-discharge" onclick="event.stopPropagation(); window.FMH_Building.dischargeCurrentPatient('${p.booking_id}')" title="Bemorni chiqarish"><i class="fas fa-sign-out-alt"></i> Chiqarish</button>
+              <button class="btn-smart-action btn-edit" onclick="event.stopPropagation(); window.FMH_Building.openBookingModal('${esc(p.booking_id)}')" title="Ma'lumotlarni ko'rish"><i class="fas fa-eye"></i> Ko'rish</button>
+              ${(!isKitchenOnlyMode && (!window.FMH_Session || window.FMH_Session.can('reception', 'write'))) ? `<button class="btn-smart-action" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);" onclick="event.stopPropagation(); window.FMH_Building.goToReception()" title="Qabul Qabulxonada rasmiylashtiriladi"><i class="fas fa-plus-circle"></i> Keyinga Bron</button>` : ''}
+              ${(!isKitchenOnlyMode && (!window.FMH_Session || window.FMH_Session.can('admissions', 'write'))) ? `<button class="btn-smart-action btn-discharge" onclick="event.stopPropagation(); window.FMH_Building.dischargeCurrentPatient('${esc(p.booking_id)}')" title="Bemorni chiqarish"><i class="fas fa-sign-out-alt"></i> Chiqarish</button>` : ''}
             </div>
           </div>
         `;
@@ -923,13 +925,14 @@
         const subText = repair
           ? "Karavot ta'mirga yuborilgan. Ta'mir tugaguncha bemor qabul qilinmaydi."
           : "Bemor chiqarilgan / ko'chirilgan. Xona va to'shak dezinfeksiya qilinmoqda.";
-        const actionHTML = repair
-          ? `<button class="btn-smart-action" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; width: 100%; justify-content: center;" onclick="event.stopPropagation(); window.FMH_Building.markBedRepaired('${bed.bed_id}')">
+        const canFacilityWrite = !isKitchenOnlyMode && (!window.FMH_Session || window.FMH_Session.can('facility', 'write'));
+        const actionHTML = !canFacilityWrite ? '' : (repair
+          ? `<button class="btn-smart-action" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; width: 100%; justify-content: center;" onclick="event.stopPropagation(); window.FMH_Building.markBedRepaired('${esc(bed.bed_id)}')">
                 <i class="fas fa-check-circle"></i> Ta'mirlandi (Qabulga Ochish)
               </button>`
-          : `<button class="btn-smart-action" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; width: 100%; justify-content: center;" onclick="event.stopPropagation(); window.FMH_Building.markBedClean('${bed.bed_id}')">
+          : `<button class="btn-smart-action" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; width: 100%; justify-content: center;" onclick="event.stopPropagation(); window.FMH_Building.markBedClean('${esc(bed.bed_id)}')">
                 <i class="fas fa-check-circle"></i> Tozalandi (Qabulga Ochish)
-              </button>`;
+              </button>`);
 
         return `
           <div class="smart-bed-pod is-cleaning ${opacityClass}">
@@ -1012,7 +1015,7 @@
           </div>
           <div class="bed-pod-footer" style="display: flex; gap: 5px;">
             ${footerButtonsHTML}
-            <button class="btn-smart-action" style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); flex: 0 0 auto;" onclick="event.stopPropagation(); window.FMH_Building.markBedRepair('${bed.bed_id}')" title="Ta'mirga yuborish" aria-label="Ta'mirga yuborish"><i class="fas fa-tools"></i>${(bed.future_booking || bed.future_lock) ? '' : " Ta'mirga yuborish"}</button>
+            ${(!isKitchenOnlyMode && (!window.FMH_Session || window.FMH_Session.can('facility', 'write'))) ? `<button class="btn-smart-action" style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); flex: 0 0 auto;" onclick="event.stopPropagation(); window.FMH_Building.markBedRepair('${esc(bed.bed_id)}')" title="Ta'mirga yuborish" aria-label="Ta'mirga yuborish"><i class="fas fa-tools"></i>${(bed.future_booking || bed.future_lock) ? '' : " Ta'mirga yuborish"}</button>` : ''}
           </div>
         </div>
       `;
@@ -1724,7 +1727,13 @@
     if (!select || !booking) return;
 
     const fromDate = (dateInput && dateInput.value) ? dateInput.value : getTodayStr();
-    const toDate = booking.end_date > fromDate ? booking.end_date : getOffsetDateStr(1);
+    const nextDayAfterFrom = (() => {
+      const p = String(fromDate).slice(0, 10).split('-').map(Number);
+      if (p.length !== 3) return getOffsetDateStr(1);
+      const dt = new Date(p[0], p[1] - 1, p[2] + 1);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    })();
+    const toDate = booking.end_date > fromDate ? booking.end_date : nextDayAfterFrom;
     const movingIsFullRoom = isFullRoomBooking(booking);
     const others = bookings.filter(b =>
       String(b.id) !== String(booking.id) &&
@@ -1943,11 +1952,11 @@
       title: "Bemorni Statsionardan Chiqarish",
       message: `
         <div style="font-size: 0.9rem; line-height: 1.5;">
-          <strong>${pName}</strong> muolajasi yakunlanib hisobdan chiqarilmoqda.<br>
+          <strong>${esc(pName)}</strong> muolajasi yakunlanib hisobdan chiqarilmoqda.<br>
           <div style="margin: 10px 0; padding: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px;">
-            <div>📅 <strong>Yotgan davri:</strong> ${startDate} — ${today} (<strong>${actualDays} kun</strong>)</div>
+            <div>📅 <strong>Yotgan davri:</strong> ${esc(startDate)} — ${esc(today)} (<strong>${actualDays} kun</strong>)</div>
             <div>💰 <strong>Hisoblangan summa:</strong> ${actualDays} kun × ${formatMoney(dailyPrice)} = <strong style="color: #38bdf8;">${formatMoney(calculatedTotal)}</strong></div>
-            <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 4px;">* Dastlabki 10 kun o'rniga haqiqiy yotgan <strong>${actualDays} kun</strong> bo'yicha to'liq hisob-kitob qilinadi.</div>
+            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px;">* Haqiqiy yotgan <strong>${actualDays} kun</strong> bo'yicha to'liq hisob-kitob qilinadi.</div>
           </div>
           Karavot bo'shatilsinmi va barcha moliya/buxgalteriya ko'rsatkichlari yakunlansinmi?
         </div>
@@ -1956,8 +1965,6 @@
       cancelText: "Ortga",
       type: "info",
       onConfirm: async () => {
-        // Only mark the stay discharged once the server agrees; before, a
-        // refused discharge still freed the bed on screen and showed success.
         try {
           const res = await fetch('/api/admissions/' + encodeURIComponent(booking.id) + '/discharge', {
             method: 'PUT',
@@ -1978,14 +1985,12 @@
           return;
         }
 
-        booking.status = 'completed';
-        booking.end_date = today;
-        booking.total_days = actualDays;
-        saveBookings();
+        // Re-fetch live beds from server so the bed immediately displays TOZALANMOQDA (cleaning)
+        await fetchLiveBedsAndAdmissions();
         refreshBedStatuses();
         closeBookingModal();
         renderDashboard();
-        showToast(`🏥 <strong>${pName}</strong> ${actualDays} kunlik hisob-kitob bilan statsionardan chiqarildi!`, 'info');
+        showToast(`🏥 ${pName} ${actualDays} kunlik hisob-kitob bilan statsionardan chiqarildi!`, 'info');
       }
     });
   }
@@ -1995,13 +2000,9 @@
     const booking = bookings.find(b => String(b.id) === String(bookingId));
     const pName = booking ? booking.patient_name : "ushbu bemor";
 
-    // Only the stay (admission + its invoice) is removed here. This page used
-    // to also DELETE /api/patients/<name>, and the server matches full_name,
-    // so every patient sharing that name lost all their records. Removing a
-    // patient belongs to the CRM, which deletes by id.
     window.FMH_ConfirmDialog({
       title: "Qabulni O'chirish",
-      message: `Haqiqatan ham <strong>${pName}</strong> uchun qilingan qabulni (karavot bandligi va hisob-fakturasi) o'chirmoqchimisiz? Bemor kartasi CRMda qoladi.`,
+      message: `Haqiqatan ham <strong>${esc(pName)}</strong> uchun qilingan qabulni (karavot bandligi va hisob-fakturasi) o'chirmoqchimisiz? Bemor kartasi CRMda qoladi.`,
       confirmText: "O'chirish (Enter ↵)",
       cancelText: "Bekor Qilish",
       type: "danger",
@@ -2018,12 +2019,11 @@
           return;
         }
 
-        bookings = bookings.filter(b => String(b.id) !== String(bookingId));
-        saveBookings();
+        await fetchLiveBedsAndAdmissions();
         refreshBedStatuses();
         closeBookingModal();
         renderDashboard();
-        showToast(`🗑️ <strong>${pName}</strong> qabuli o'chirildi.`, 'danger');
+        showToast(`🗑️ ${pName} qabuli o'chirildi.`, 'danger');
       }
     });
   }
@@ -2070,35 +2070,14 @@
   }
 
   // ============================================================
-  // THEME ENGINE
+  // THEME ENGINE (delegated to unified theme_engine.js)
   // ============================================================
   function applyTheme(theme) {
-    if (window.FMH_Theme) {
-      window.FMH_Theme.set(theme);
-      return;
-    }
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.className = `building-portal ${theme}-mode`;
-    localStorage.setItem('fmh_theme', theme);
-
-    const btn = document.getElementById('building-theme-toggle');
-    if (btn) {
-      if (theme === 'day') {
-        btn.innerHTML = '<i class="fas fa-moon" style="color: #6366f1;"></i> <span>Tungi</span>';
-      } else {
-        btn.innerHTML = '<i class="fas fa-sun" style="color: #fbbf24;"></i> <span>Kunduzgi</span>';
-      }
-    }
+    if (window.FMH_Theme) window.FMH_Theme.set(theme);
   }
 
   function toggleTheme() {
-    if (window.FMH_Theme) {
-      return window.FMH_Theme.toggle();
-    }
-    const current = localStorage.getItem('fmh_theme') || 'night';
-    const next = current === 'day' ? 'night' : 'day';
-    applyTheme(next);
-    showToast(next === 'day' ? '☀️ Kunduzgi rejim yoqildi' : '🌙 Tungi rejim yoqildi', 'info');
+    if (window.FMH_Theme) return window.FMH_Theme.toggle();
   }
 
   async function markBedClean(bedId) {
@@ -2203,9 +2182,8 @@
   };
 
   function start() {
-    const saved = localStorage.getItem('fmh_theme') || 'night';
-    applyTheme(saved);
-    init();
+    const waitSess = (window.FMH_Session && window.FMH_Session.ready) ? window.FMH_Session.ready : Promise.resolve(null);
+    waitSess.finally(() => init());
   }
 
   if (document.readyState === 'loading') {

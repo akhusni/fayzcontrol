@@ -6,6 +6,7 @@ Queries Enterprise MySQL 8.0 directly and compiles official PDF documents using 
 import datetime
 import io
 import os
+import re
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -273,10 +274,9 @@ def generate_patient_pdf(*args, **kwargs):
         Paragraph("XUSUSIY NARKOLOGIYA VA PSIXIATRIYA KLINIKASI", clinic_sub_style)
     ]
     header_right = [
-        Paragraph("<b>O'zR SSV Litsenziyasi:</b> № 4082-00", meta_style),
-        Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod t., Bodomzor str. 42", meta_style),
-        Paragraph("<b>Ishonch Telefoni:</b> +998 (71) 200-03-03", meta_style),
-        Paragraph("<b>Veb-sayt:</b> www.fayzmedicalhouse.uz", meta_style)
+        Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A", meta_style),
+        Paragraph("<b>Telefon:</b> +998 71 209-99-10 | +998 90 372-03-03", meta_style),
+        Paragraph("<b>Portal:</b> fayzcontrol.uz", meta_style)
     ]
 
     header_row.append(header_left)
@@ -577,9 +577,8 @@ def _clinic_letterhead(styles, PRIMARY, DARK_TEXT, MUTED_TEXT):
     header = Table([[
         [Paragraph("FAYZ MEDICAL HOUSE", clinic_name_style),
          Paragraph("XUSUSIY NARKOLOGIYA VA PSIXIATRIYA KLINIKASI", clinic_sub_style)],
-        [Paragraph("<b>O'zR SSV Litsenziyasi:</b> № 4082-00", meta_style),
-         Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod t., Bodomzor str. 42", meta_style),
-         Paragraph("<b>Ishonch Telefoni:</b> +998 (71) 200-03-03", meta_style)],
+        [Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A", meta_style),
+         Paragraph("<b>Telefon:</b> +998 71 209-99-10 | +998 90 372-03-03", meta_style)],
     ]], colWidths=[280, 240])
     header.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
@@ -876,9 +875,23 @@ def generate_patient_dossier_pdf(patient_id, doc_type='4_page', custom_notes=Non
     """, (actual_id,))
     administrations = [dict(r) for r in cur.fetchall()]
 
-    # 6. Fetch Doctor Daily Notes
+    # 6. Fetch Doctor Daily Notes + Nurse Vitals (daily_logs) so hemodynamic data is never lost
     cur.execute("SELECT * FROM doctor_daily_notes WHERE patient_id = %s ORDER BY note_date DESC, id DESC LIMIT 8", (actual_id,))
     daily_notes = [dict(r) for r in cur.fetchall()]
+    if not daily_notes and adm and adm.get('id'):
+        try:
+            cur.execute("""
+                SELECT log_date AS note_date, vital_bp_systolic, vital_bp_diastolic,
+                       vital_pulse, vital_temp, vital_spo2,
+                       COALESCE(nurse_notes, 'Hamshira kuzatuvi') AS dynamics_notes,
+                       NULL AS treatment_adjustments
+                FROM daily_logs
+                WHERE admission_id = %s
+                ORDER BY log_date DESC, id DESC LIMIT 8
+            """, (adm['id'],))
+            daily_notes = [dict(r) for r in cur.fetchall()]
+        except Exception:
+            pass
 
     # 7. Fetch Discharge Epicrisis
     cur.execute("SELECT * FROM discharge_epicrises WHERE patient_id = %s ORDER BY epicrisis_date DESC, updated_at DESC LIMIT 1", (actual_id,))
@@ -968,10 +981,9 @@ def generate_patient_dossier_pdf(patient_id, doc_type='4_page', custom_notes=Non
         Paragraph("XUSUSIY NARKOLOGIYA VA PSIXIATRIYA KLINIKASI", clinic_sub_style)
     ]
     header_right = [
-        Paragraph("<b>O'zR SSV Litsenziyasi:</b> № 4082-00", meta_style),
-        Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod t., Bodomzor str. 42", meta_style),
-        Paragraph("<b>Ishonch Telefoni:</b> +998 (71) 200-03-03", meta_style),
-        Paragraph("<b>Veb-sayt:</b> www.fayzmedicalhouse.uz", meta_style)
+        Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A", meta_style),
+        Paragraph("<b>Telefon:</b> +998 71 209-99-10 | +998 90 372-03-03", meta_style),
+        Paragraph("<b>Portal:</b> fayzcontrol.uz", meta_style)
     ]
     header_table = Table([[header_left, header_right]], colWidths=[280, 243])
     header_table.setStyle(TableStyle([
@@ -1219,7 +1231,7 @@ def generate_patient_dossier_pdf(patient_id, doc_type='4_page', custom_notes=Non
             ])
     else:
         dn_rows.append([
-            Paragraph(datetime.date.today().strftime('%Y-%m-%d'), body_style),
+            Paragraph("—", body_style),
             Paragraph("—", body_style),
             Paragraph("Kundalik shifokor ko'rigi qaydlari kiritilmagan", body_style),
             Paragraph("—", body_style)
@@ -1442,9 +1454,9 @@ def generate_patient_dossier_pdf(patient_id, doc_type='4_page', custom_notes=Non
             Paragraph("XUSUSIY NARKOLOGIYA VA PSIXIATRIYA KLINIKASI", clinic_sub_style)
         ]
         header_right = [
-            Paragraph("<b>O'zR SSV Litsenziyasi:</b> № 4082-00", meta_style),
-            Paragraph("<b>Ishonch Telefoni:</b> +998 (71) 200-03-03", meta_style),
-            Paragraph("<b>Veb-sayt:</b> www.fayzmedicalhouse.uz", meta_style)
+            Paragraph("<b>Manzil:</b> Toshkent sh., Yunusobod t., Nurmakon ko'chasi 2A", meta_style),
+            Paragraph("<b>Telefon:</b> +998 71 209-99-10 | +998 90 372-03-03", meta_style),
+            Paragraph("<b>Portal:</b> fayzcontrol.uz", meta_style)
         ]
         story.append(Table([[header_left, header_right]], colWidths=[280, 243]))
         story.append(HRFlowable(width="100%", thickness=1.5, color=PRIMARY, spaceBefore=2, spaceAfter=5))
@@ -1650,19 +1662,21 @@ def generate_patient_dossier_pdf(patient_id, doc_type='4_page', custom_notes=Non
     pdf_bytes = buffer.getvalue()
     buffer.close()
 
-    # Generate persistent filename and file path
-    pt_code_clean = pt.get('patient_code') or f"PT{actual_id}"
+    # Generate persistent filename and file path (strictly sanitize patient_code against path traversal)
+    raw_pt_code = str(pt.get('patient_code') or f"PT{actual_id}")
+    pt_code_clean = re.sub(r'[^A-Za-z0-9_-]', '_', raw_pt_code).strip('_') or f"PT{actual_id}"
     timestamp_str = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
     file_name = f"Dossier_{pt_code_clean}_{timestamp_str}_{doc_type}.pdf"
-    
+
     file_path = None
     try:
-        storage_dir = os.path.join(os.path.dirname(__file__), 'data', 'patient_dossiers')
+        storage_dir = os.path.realpath(os.path.join(os.path.dirname(__file__), 'data', 'patient_dossiers'))
         os.makedirs(storage_dir, exist_ok=True)
-        target_path = os.path.join(storage_dir, file_name)
-        with open(target_path, 'wb') as f:
-            f.write(pdf_bytes)
-        file_path = target_path
+        target_path = os.path.realpath(os.path.join(storage_dir, file_name))
+        if target_path.startswith(storage_dir + os.sep):
+            with open(target_path, 'wb') as f:
+                f.write(pdf_bytes)
+            file_path = target_path
     except Exception as e_cache:
         print(f"[!] Warning: could not cache dossier PDF to disk: {e_cache}")
 

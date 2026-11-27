@@ -222,12 +222,13 @@ const esc = (v) => String(v == null ? '' : v)
         statusBadge = '<span class="badge-status status-outpatient"><i class="fas fa-stethoscope"></i> Ambulator</span>';
       }
 
+      const canWrite = !!(window.FMH_Session && window.FMH_Session.can('crm', 'write'));
       return `
         <div class="crm-patient-card" data-patient-id="${esc(p.id)}">
           <div>
             <div class="patient-card-header">
               <div class="patient-identity">
-                <div class="patient-avatar">${initials}</div>
+                <div class="patient-avatar">${esc(initials)}</div>
                 <div class="patient-name-block">
                   <h3>${esc(p.full_name)}</h3>
                   <span class="patient-code-tag"><i class="fas fa-id-badge"></i> ${esc(p.patient_code)}</span>
@@ -239,22 +240,22 @@ const esc = (v) => String(v == null ? '' : v)
             <div class="patient-meta-grid">
               <div class="meta-item">
                 <span class="meta-label">Telefon</span>
-                <span class="meta-value highlight"><a href="tel:${p.phone}" style="color: inherit; text-decoration: none;"><i class="fas fa-phone-alt" style="font-size: 0.72rem;"></i> ${p.phone || '-'}</a></span>
+                <span class="meta-value highlight"><a href="tel:${esc(p.phone || '')}" style="color: inherit; text-decoration: none;"><i class="fas fa-phone-alt" style="font-size: 0.72rem;"></i> ${esc(p.phone || '-')}</a></span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Joylashuvi</span>
-                <span class="meta-value" style="font-size: 0.78rem;">${stayLocation}</span>
+                <span class="meta-value" style="font-size: 0.78rem;">${esc(stayLocation)}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Yaqin Qarindoshi</span>
-                <span class="meta-value" title="${p.emergency_contact || '-'}" style="font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  ${p.emergency_contact || '-'}
+                <span class="meta-value" title="${esc(p.emergency_contact || '-')}" style="font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ${esc(p.emergency_contact || '-')}
                 </span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Allergiyalar</span>
                 <span class="meta-value">
-                  ${hasAllergy ? `<span class="allergy-alert-chip"><i class="fas fa-exclamation-triangle"></i> ${p.medical_allergies}</span>` : '<span style="color: var(--text-muted);">Mavjud emas</span>'}
+                  ${hasAllergy ? `<span class="allergy-alert-chip"><i class="fas fa-exclamation-triangle"></i> ${esc(p.medical_allergies)}</span>` : '<span style="color: var(--text-muted);">Mavjud emas</span>'}
                 </span>
               </div>
             </div>
@@ -272,18 +273,18 @@ const esc = (v) => String(v == null ? '' : v)
           </div>
 
           <div class="patient-card-footer">
-            <button class="btn-card-action btn-card-primary" onclick="window.FMH_CRM.openDossier('${p.id}', 'bio')">
+            <button class="btn-card-action btn-card-primary" onclick="window.FMH_CRM.openDossier('${esc(p.id)}', 'bio')">
               <i class="fas fa-folder-open"></i> Dossier
             </button>
-            <button class="btn-card-action" onclick="window.FMH_CRM.openDossier('${p.id}', 'medical')">
+            <button class="btn-card-action" onclick="window.FMH_CRM.openDossier('${esc(p.id)}', 'medical')">
               <i class="fas fa-file-medical"></i> Tarix
             </button>
-            <button class="btn-card-action" onclick="window.FMH_CRM.openDossier('${p.id}', 'epicrisis')">
+            <button class="btn-card-action" onclick="window.FMH_CRM.openDossier('${esc(p.id)}', 'epicrisis')">
               <i class="fas fa-print"></i> Epikriz
             </button>
-            <button class="btn-card-action" style="color: var(--rose);" onclick="window.FMH_CRM.deletePatient('${p.id}')" title="Bemorni o'chirish">
+            ${canWrite ? `<button class="btn-card-action" style="color: var(--rose);" onclick="window.FMH_CRM.deletePatient('${esc(p.id)}')" title="Bemorni o'chirish">
               <i class="fas fa-trash-alt"></i>
-            </button>
+            </button>` : ''}
           </div>
         </div>
       `;
@@ -329,9 +330,9 @@ const esc = (v) => String(v == null ? '' : v)
               <button class="btn-crm btn-crm-primary" style="padding: 4px 8px; font-size: 0.75rem;" onclick="window.FMH_CRM.openDossier('${esc(p.id)}', 'epicrisis')">
                 <i class="fas fa-print"></i>
               </button>
-              <button class="btn-crm btn-crm-outline" style="padding: 4px 8px; font-size: 0.75rem; color: var(--rose); border-color: rgba(244, 63, 94, 0.4);" onclick="window.FMH_CRM.deletePatient('${esc(p.id)}')" title="Bemorni o'chirish">
+              ${(window.FMH_Session && window.FMH_Session.can('crm', 'write')) ? `<button class="btn-crm btn-crm-outline" style="padding: 4px 8px; font-size: 0.75rem; color: var(--rose); border-color: rgba(244, 63, 94, 0.4);" onclick="window.FMH_CRM.deletePatient('${esc(p.id)}')" title="Bemorni o'chirish">
                 <i class="fas fa-trash-alt"></i>
-              </button>
+              </button>` : ''}
             </div>
           </td>
         </tr>
@@ -451,12 +452,13 @@ const esc = (v) => String(v == null ? '' : v)
         </div>
       </div>
       <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-        <button class="btn-crm btn-crm-outline" style="color: var(--rose); border-color: rgba(244, 63, 94, 0.4);" onclick="window.FMH_CRM.deletePatient('${p.id}')">
+        ${(window.FMH_Session && window.FMH_Session.can('crm', 'write')) ? `
+        <button class="btn-crm btn-crm-outline" style="color: var(--rose); border-color: rgba(244, 63, 94, 0.4);" onclick="window.FMH_CRM.deletePatient('${esc(p.id)}')">
           <i class="fas fa-trash-alt"></i> Bemorni Bazadan O'chirish
         </button>
-        <button class="btn-crm btn-crm-primary" onclick="window.FMH_CRM.savePatientBio('${p.id}')">
+        <button class="btn-crm btn-crm-primary" onclick="window.FMH_CRM.savePatientBio('${esc(p.id)}')">
           <i class="fas fa-save"></i> O'zgarishlarni Saqlash
-        </button>
+        </button>` : '<span style="font-size:0.82rem;color:var(--text-muted);"><i class="fas fa-lock"></i> Faqat ko\'rish rejimi (tahrirlash huquqi berilmagan)</span>'}
       </div>
     `;
   }
@@ -622,9 +624,10 @@ const esc = (v) => String(v == null ? '' : v)
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
         <h4 style="font-family: var(--font-heading); font-size: 1rem;">To'lovlar & Tranzaksiyalar</h4>
-        <button class="btn-crm btn-crm-primary" onclick="window.FMH_CRM.openPaymentModal('${p.id}')">
+        ${(window.FMH_Session && window.FMH_Session.can('accounting', 'write')) ? `
+        <button class="btn-crm btn-crm-primary" onclick="window.FMH_CRM.openPaymentModal('${esc(p.id)}')">
           <i class="fas fa-plus"></i> Yangi To'lov Qabul Qilish
-        </button>
+        </button>` : ''}
       </div>
 
       <div class="crm-table-wrapper">
@@ -642,12 +645,12 @@ const esc = (v) => String(v == null ? '' : v)
           <tbody>
             ${(p.payments && p.payments.length > 0) ? p.payments.map(pm => `
               <tr>
-                <td style="font-family: var(--font-mono); font-weight: 700;">${pm.transaction_ref || pm.id}</td>
-                <td>${pm.payment_date}</td>
-                <td><span class="badge-status status-active">${pm.payment_method.toUpperCase()}</span></td>
+                <td style="font-family: var(--font-mono); font-weight: 700;">${esc(pm.transaction_ref || pm.id)}</td>
+                <td>${esc(pm.payment_date || '—')}</td>
+                <td><span class="badge-status status-active">${esc(String(pm.payment_method || '').toUpperCase())}</span></td>
                 <td style="font-family: var(--font-mono); font-weight: 800; color: var(--emerald);">${formatMoney(pm.amount)}</td>
-                <td>${pm.received_by_name || 'Kassa'}</td>
-                <td>${pm.notes || '-'}</td>
+                <td>${esc(pm.received_by_name || 'Kassa')}</td>
+                <td>${esc(pm.notes || '-')}</td>
               </tr>
             `).join('') : `
               <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">To'lovlar qayd etilmagan</td></tr>
@@ -921,38 +924,17 @@ const esc = (v) => String(v == null ? '' : v)
     showToast('Excel fayli muvaffaqiyatli yuklab olindi!', 'success');
   }
 
-  // Theme Initializer & Toggle
+  // Theme Initializer & Toggle (delegated to unified theme_engine.js)
   function initTheme() {
-    if (window.FMH_Theme) {
-      window.FMH_Theme.set(window.FMH_Theme.get());
-      return;
-    }
-    const saved = localStorage.getItem('fmh_theme') || 'night';
-    setTheme(saved);
+    if (window.FMH_Theme) window.FMH_Theme.set(window.FMH_Theme.get());
   }
 
   function toggleTheme() {
-    if (window.FMH_Theme) {
-      return window.FMH_Theme.toggle();
-    }
-    const current = document.documentElement.getAttribute('data-theme') || 'night';
-    const next = current === 'day' ? 'night' : 'day';
-    setTheme(next);
+    if (window.FMH_Theme) return window.FMH_Theme.toggle();
   }
 
   function setTheme(theme) {
-    if (window.FMH_Theme) {
-      window.FMH_Theme.set(theme);
-      return;
-    }
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.className = 'crm-portal ' + (theme === 'day' ? 'day-mode' : 'night-mode');
-    localStorage.setItem('fmh_theme', theme);
-
-    const toggleBtn = document.getElementById('crm-theme-toggle') || document.getElementById('header-theme-toggle');
-    if (toggleBtn) {
-      toggleBtn.innerHTML = theme === 'day' ? '<i class="fas fa-moon"></i> <span>Tungi</span>' : '<i class="fas fa-sun"></i> <span>Kunduzgi</span>';
-    }
+    if (window.FMH_Theme) window.FMH_Theme.set(theme);
   }
 
   // Event Listeners Setup
@@ -1057,19 +1039,20 @@ const esc = (v) => String(v == null ? '' : v)
     reload: loadPatients
   };
 
-  // Run on DOM Ready (with readyState fallback)
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initTheme();
-      initEvents();
+  // Run on DOM Ready (wait for FMH_Session so permission-gated actions render accurately)
+  function bootCrm() {
+    initTheme();
+    initEvents();
+    const waitSess = (window.FMH_Session && window.FMH_Session.ready) ? window.FMH_Session.ready : Promise.resolve(null);
+    waitSess.finally(() => {
       loadPatients();
       setInterval(loadPatients, 12000);
     });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCrm);
   } else {
-    initTheme();
-    initEvents();
-    loadPatients();
-    setInterval(loadPatients, 12000);
+    bootCrm();
   }
 
   window.addEventListener('storage', () => {

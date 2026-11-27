@@ -13,16 +13,16 @@
   <!-- Google Fonts & Font Awesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/unified_print.css?v=6.1">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/unified_print.css?v=10.0">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="css/reception.css?v=11.0">
-  <link rel="stylesheet" href="css/unified_header.css?v=8.3">
+  <link rel="stylesheet" href="css/unified_header.css?v=10.0">
+  <link rel="stylesheet" href="css/reception.css?v=10.0">
 
   <!-- Centralized Enterprise Theme & Shift Engine -->
-  <script src="js/theme_engine.js"></script>
-  <script src="js/fmh_dialogs.js?v=3.1"></script>
-  <script src="js/fmh_pricing.js?v=1.1"></script>
+  <script src="js/theme_engine.js?v=10.0"></script>
+  <script src="js/fmh_dialogs.js?v=10.0"></script>
+  <script src="js/fmh_pricing.js?v=10.0"></script>
 </head>
 <body class="reception-portal">
 
@@ -51,183 +51,7 @@
 
       <!-- ZONE 2: CENTER MASTER NAVIGATION -->
       <div class="portal-center-nav-zone">
-        <nav class="portal-master-nav" aria-label="Bo'limlar">
-          <!-- Qabul (Faol) -->
-          <div class="fmh-dept-dropdown dept-qabul active-dept">
-            <div class="fmh-dept-trigger-group">
-              <a href="reception.html" class="fmh-dept-trigger-link" title="Qabul (Qabulxona)">
-                <i class="fas fa-concierge-bell"></i> <span>Qabul</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="reception.html" class="fmh-dept-item active" role="menuitem" aria-current="page">
-                <span class="fmh-dept-item-icon"><i class="fas fa-concierge-bell"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Qabulxona</span>
-                  <span class="fmh-dept-item-desc">Bemorlar qabuli, navbat va ro'yxat</span>
-                </span>
-                <span class="fmh-dept-item-badge">Faol</span>
-              </a>
-              <a href="crm.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-address-book"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Bemorlar CRM</span>
-                  <span class="fmh-dept-item-desc">Bemorlar reestri va to'liq dossye</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Klinika -->
-          <div class="fmh-dept-dropdown dept-klinika">
-            <div class="fmh-dept-trigger-group">
-              <a href="doctor.html" class="fmh-dept-trigger-link" title="Klinika (Shifokor Posti)">
-                <i class="fas fa-user-md"></i> <span>Klinika</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (5 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="doctor.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-user-md"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Shifokor Posti</span>
-                  <span class="fmh-dept-item-desc">EMR, tashxis, dori tayinlash va ko'rik</span>
-                </span>
-              </a>
-              <a href="consultation.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-user-doctor"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Konsultatsiya</span>
-                  <span class="fmh-dept-item-desc">Narkologik / psixiatrik konsultatsiya</span>
-                </span>
-              </a>
-              <a href="ward.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-stethoscope"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Statsionar Ko'rigi</span>
-                  <span class="fmh-dept-item-desc">Yotgan bemorlarning kunlik ko'riklari</span>
-                </span>
-              </a>
-              <a href="nurse.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-syringe"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Hamshira Posti</span>
-                  <span class="fmh-dept-item-desc">Dori berish, muolaja va ko'rsatkichlar</span>
-                </span>
-              </a>
-              <a href="medical_blank.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-file-lines"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Tibbiy Blanklar</span>
-                  <span class="fmh-dept-item-desc">A4 tibbiy blanklar va shablonlar</span>
-                </span>
-              </a>
-              <a href="patient_dossier.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-file-pdf"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">PDF Dossye & Tarix</span>
-                  <span class="fmh-dept-item-desc">Bemorlarning 2-4 sahifali rasmiy PDF kasallik tarixi va dori varaqasi</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Statsionar -->
-          <div class="fmh-dept-dropdown dept-statsionar">
-            <div class="fmh-dept-trigger-group">
-              <a href="building_management.html" class="fmh-dept-trigger-link" title="Statsionar (Palatalar Xaritasi)">
-                <i class="fas fa-bed"></i> <span>Statsionar</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="building_management.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-bed"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Palatalar Xaritasi</span>
-                  <span class="fmh-dept-item-desc">24 karavot CAD, bandlik va joylashtirish</span>
-                </span>
-              </a>
-              <a href="duty_schedule.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-calendar-check"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Navbatchilik</span>
-                  <span class="fmh-dept-item-desc">24/7 navbatchilik jadvali va smenalar</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Moliya -->
-          <div class="fmh-dept-dropdown dept-moliya">
-            <div class="fmh-dept-trigger-group">
-              <a href="accounting.html" class="fmh-dept-trigger-link" title="Moliya (Buxgalteriya)">
-                <i class="fas fa-coins"></i> <span>Moliya</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (3 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="accounting.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-coins"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Buxgalteriya</span>
-                  <span class="fmh-dept-item-desc">Kassa qoldiqlari, tushum, xarajat, maosh</span>
-                </span>
-              </a>
-              <a href="warehouse.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-boxes-stacked"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Dori Ombori</span>
-                  <span class="fmh-dept-item-desc">Dori va materiallar kirim/chiqim, FEFO</span>
-                </span>
-              </a>
-              <a href="owner.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-chart-line"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Pul Oqimi</span>
-                  <span class="fmh-dept-item-desc">Rahbar uchun umumiy moliyaviy tahlil</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Boshqaruv -->
-          <div class="fmh-dept-dropdown dept-boshqaruv">
-            <div class="fmh-dept-trigger-group">
-              <a href="superpage.html" class="fmh-dept-trigger-link" title="Boshqaruv (Super-Portal)">
-                <i class="fas fa-crown"></i> <span>Boshqaruv</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="superpage.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-crown"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Super-Portal</span>
-                  <span class="fmh-dept-item-desc">Boshqaruv markazi, narxlar va sozlamalar</span>
-                </span>
-              </a>
-              <a href="hr.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-users-cog"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">HR & Kadrlar</span>
-                  <span class="fmh-dept-item-desc">Xodimlar ro'yxati, davomat va oyliklar</span>
-                </span>
-              </a>
-            </div>
-          </div>
-        </nav>
+        <nav class="portal-master-nav" aria-label="Bo'limlar"></nav>
       </div>
 
       <!-- ZONE 3: RIGHT ACTIONS & TOOLS -->
@@ -429,6 +253,11 @@
                   <!-- Hidden legacy patient_name kept in sync via setupNameSync() -->
                   <input type="hidden" id="intake-patient-name" name="patient_name">
 
+                  <label style="display:inline-flex;align-items:center;gap:8px;margin-bottom:1rem;font-size:0.84rem;font-weight:600;color:var(--text-secondary);cursor:pointer;">
+                    <input type="checkbox" id="intake-anon-check" style="width:16px;height:16px;accent-color:var(--primary);">
+                    <span><i class="fas fa-user-secret" style="color:var(--primary-light);"></i> Anonim qabul (shaxsiy ma'lumotlarsiz maxfiy ro'yxat)</span>
+                  </label>
+
                   <!-- Tug'ilgan sana, Jinsi, Telefon raqami (+998) -->
                   <div class="form-grid-3" style="margin-bottom:1rem;">
                     <div class="form-group">
@@ -437,9 +266,10 @@
                       <div class="form-hint" id="intake-patient-birthdate-hint">Bemor yoshi avtomatik hisoblanadi</div>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Jinsi</label>
+                      <label class="form-label" for="intake-patient-gender">Jinsi</label>
                       <select id="intake-patient-gender" class="form-select">
-                        <option value="male" selected>Erkak</option>
+                        <option value="" selected>— Tanlang —</option>
+                        <option value="male">Erkak</option>
                         <option value="female">Ayol</option>
                       </select>
                     </div>
@@ -1138,7 +968,7 @@
         <div class="rec-card-header">
           <div class="rec-card-title"><i class="fas fa-folder-open" style="color:var(--primary-light);"></i> Bemorlar Reestri va Shaxsiy Kartalar</div>
           <div style="display:flex;gap:0.5rem;align-items:center;">
-            <span style="font-size:0.75rem;color:var(--text-muted);">Jami: <strong id="directory-count" style="color:var(--primary-light);">0</strong> bemor</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">Jami: <strong id="directory-panel-count" style="color:var(--primary-light);">0</strong> bemor</span>
           </div>
         </div>
         <div class="rec-card-body" style="padding-top:0;">
@@ -1288,9 +1118,13 @@
         <form id="apt-booking-form" onsubmit="event.preventDefault(); window.FMH_Reception.submitAppointment();">
           <div style="display:flex;flex-direction:column;gap:0.9rem;">
             <div class="form-group">
-              <label class="form-label">Bemor F.I.Sh.</label>
+              <label class="form-label" for="apt-patient-name">Bemor F.I.Sh.</label>
               <input type="text" id="apt-patient-name" class="form-input" placeholder="Familiya Ism Sharif">
             </div>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:var(--text-secondary);cursor:pointer;">
+              <input type="checkbox" id="apt-anon-check" style="width:15px;height:15px;accent-color:var(--primary);">
+              <span><i class="fas fa-user-secret"></i> Anonim navbat</span>
+            </label>
             <div class="form-group">
               <label class="form-label">Telefon</label>
               <input type="tel" id="apt-patient-phone" class="form-input" placeholder="+998 90 123 45 67">
@@ -1483,7 +1317,7 @@
 
   <!-- Scripts -->
   <script src="js/xlsx.full.min.js"></script>
-  <script src="js/unified_print_engine.js?v=6.1"></script>
-  <script src="js/reception.js?v=17.4"></script>
+  <script src="js/unified_print_engine.js?v=10.0"></script>
+  <script src="js/reception.js?v=10.0"></script>
 </body>
 </html>

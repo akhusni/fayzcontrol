@@ -38,7 +38,7 @@
 /* ==========================================================================
    NIGHT THEME (DEFAULT / DARK MODE)
    ========================================================================== */
-:root, [data-theme="night"], body.night-mode {
+[data-theme="night"], body.night-mode {
   --bg-base: #040914;
   --bg-surface: #0a1324;
   --bg-card: rgba(15, 27, 49, 0.75);

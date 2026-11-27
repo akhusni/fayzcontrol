@@ -153,9 +153,10 @@
     }
     empty.style.display = 'none';
 
-    // A dose cannot be marked given before it is due, so a future sheet is
-    // read-only. Past days stay writable: charting is often caught up later.
-    const canRecord = !round.is_future;
+    // A dose cannot be marked given before it is due, and read-only roles
+    // (e.g. ward_manager) must not see write buttons that would 403.
+    const hasWritePerm = window.FMH_Session ? window.FMH_Session.can('nursery', 'write') : true;
+    const canRecord = !round.is_future && hasWritePerm;
 
     host.innerHTML = round.patients.map(p => {
       const doneCount = p.doses.filter(d => d.state === 'given').length;
@@ -463,11 +464,14 @@
       window.print();
     });
 
-    // Name the nurse on the printed sheet.
-    fetch('/api/auth/session').then(r => r.json()).then(s => {
+    // Name the nurse on the printed sheet and wait for session permissions before first render.
+    const waitSess = (window.FMH_Session && window.FMH_Session.ready)
+      ? window.FMH_Session.ready
+      : fetch('/api/auth/session').then(r => r.json()).catch(() => null);
+    waitSess.then(s => {
       if (s && s.user) state.nurseName = s.user.full_name || s.user.username || '';
-    }).catch(() => {});
-
-    load();
+    }).finally(() => {
+      load();
+    });
   });
 })();

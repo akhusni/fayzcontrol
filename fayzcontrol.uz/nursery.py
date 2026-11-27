@@ -227,24 +227,38 @@ def doses_per_day(frequency):
 
     text = (frequency or '').lower()
 
+    # Strip dosage quantities like "500 mg", "2 ml", "0.5 gr" so mg/ml numbers are never read as doses/day.
+    clean_text = re.sub(r'\b\d+(?:[.,]\d+)?\s*(?:mg|ml|mcg|mkg|gr|g|me|iu|ed|ed\.|%)\b', ' ', text)
+
+    # Multi-day interval notation: "har 2 kunda 1 mahal" -> at most 1 dose/day (never 2 doses/day overdose).
+    if re.search(r'har\s*\d+\s*kun', clean_text):
+        m_mahal = re.search(r'(\d+)\s*(?:mahal|marta|raz|x)', clean_text)
+        n = max(1, min(int(m_mahal.group(1)), 4)) if m_mahal else 1
+        return n, n
+
     # Interval notation: "har 8 soatda" means every 8 hours, which is three
     # doses a day — not eight. Read as a count it would triple the round.
-    interval = re.search(r'har\s*(\d+)\s*soat', text)
+    interval = re.search(r'har\s*(\d+)\s*soat', clean_text)
     if interval:
         hours = max(1, int(interval.group(1)))
         n = max(1, min(round(24 / hours), 12))
         return n, n
 
     # "kuniga 2-3 mahal" / "2-3 marta"
-    span = re.search(r'(\d+)\s*[-–]\s*(\d+)', text)
+    span = re.search(r'(\d+)\s*[-–]\s*(\d+)', clean_text)
     if span:
         lo, hi = int(span.group(1)), int(span.group(2))
         if lo > hi:
             lo, hi = hi, lo
         return max(1, min(lo, 12)), max(1, min(hi, 12))
 
-    # "kuniga 2 mahal", "2x kunda", "3 marta"
-    single = re.search(r'(\d+)', text)
+    # Explicit frequency count: "kuniga 2 mahal", "2x kunda", "3 marta"
+    explicit = re.search(r'(\d+)\s*(?:mahal|marta|raz|x\b)', clean_text)
+    if explicit:
+        n = max(1, min(int(explicit.group(1)), 12))
+        return n, n
+
+    single = re.search(r'(\d+)', clean_text)
     if single:
         n = max(1, min(int(single.group(1)), 12))
         return n, n
@@ -350,16 +364,18 @@ def _fetch_orders(conn, day):
         LEFT JOIN beds b       ON b.id = a.bed_id
         LEFT JOIN rooms r      ON b.room_id = r.id
         LEFT JOIN staff s      ON s.id = rx.doctor_id
-        WHERE rx.status = 'active'
-          AND p.status = 'active'
+        WHERE ((? < CURDATE() AND rx.status IN ('active', 'completed')) OR (? >= CURDATE() AND rx.status = 'active'))
+          AND ((? < CURDATE() AND p.status IN ('active', 'discharged')) OR (? >= CURDATE() AND p.status = 'active'))
           AND (
-              (rx.admission_id IS NOT NULL AND a.status = 'active'
+              (rx.admission_id IS NOT NULL
+               AND ((? < CURDATE() AND a.status IN ('active', 'discharged')) OR (? >= CURDATE() AND a.status = 'active'))
                AND (a.start_date <= ? AND ? < GREATEST(COALESCE(a.actual_end_date, a.planned_end_date), DATE_ADD(a.start_date, INTERVAL 1 DAY))))
               OR
               (rx.admission_id IS NULL)
           )
         ORDER BY (rx.admission_id IS NULL) ASC, r.room_number, b.bed_code, p.full_name, rx.medication_name
-    """, (day.isoformat(), day.isoformat()))
+    """, (day.isoformat(), day.isoformat(), day.isoformat(), day.isoformat(),
+          day.isoformat(), day.isoformat(), day.isoformat(), day.isoformat()))
     return cur.fetchall()
 
 
@@ -410,11 +426,11 @@ def ward_round(conn, day):
         JOIN beds b ON a.bed_id = b.id
         JOIN rooms r ON b.room_id = r.id
         LEFT JOIN staff s ON a.attending_doctor_id = s.id
-        WHERE a.status = 'active'
+        WHERE ((? < CURDATE() AND a.status IN ('active', 'discharged')) OR (? >= CURDATE() AND a.status = 'active'))
           AND a.start_date <= ?
           AND ? < GREATEST(COALESCE(a.actual_end_date, a.planned_end_date), DATE_ADD(a.start_date, INTERVAL 1 DAY))
         ORDER BY r.floor_number, r.room_number, b.bed_code
-    """, (iso, iso))
+    """, (iso, iso, iso, iso))
     stays = [dict(r) for r in cur.fetchall()]
     if not stays:
         return {'date': iso, 'is_past': day < _dt.date.today(),
@@ -943,9 +959,16 @@ def record_vitals(conn, admission_id, day, vitals, attended=True,
     the afternoon leaves the morning's blood pressure where it is.
     """
     cur = conn.cursor()
-    columns = ['attended'] + list(VITAL_RANGES)
-    if nurse_notes is not None:
-        columns.append('nurse_notes')
+    # Enforce diastolic < systolic even on partial single-field updates against existing day record
+    if ('vital_bp_systolic' in vitals) ^ ('vital_bp_diastolic' in vitals):
+        cur.execute("SELECT vital_bp_systolic, vital_bp_diastolic FROM daily_logs WHERE admission_id = ? AND log_date = ?",
+                    (admission_id, day.isoformat()))
+        prev = cur.fetchone()
+        if prev:
+            eff_sys = vitals.get('vital_bp_systolic') if 'vital_bp_systolic' in vitals else prev['vital_bp_systolic']
+            eff_dia = vitals.get('vital_bp_diastolic') if 'vital_bp_diastolic' in vitals else prev['vital_bp_diastolic']
+            if eff_sys is not None and eff_dia is not None and eff_dia >= eff_sys:
+                raise ValueError("Diastolik bosim sistolikdan kichik bo'lishi kerak.")
     row_values = {
         'attended': 1 if attended else 0,
         'nurse_notes': nurse_notes,

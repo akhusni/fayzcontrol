@@ -18,15 +18,29 @@ function is_server_alive($port) {
     return false;
 }
 
-// Authenticated backend restart via POST header check (X-Deploy-Token) or deploy key
+// Authenticated backend restart strictly via POST + X-Deploy-Token:
+// accepts either FMH_DEPLOY_TOKEN env var (>=16 chars) or a fresh (<=120s),
+// single-use cryptographic nonce placed OUTSIDE webroot via authenticated SFTP/FTP.
+// Hardcoded GET restart and patient-wipe backdoors were removed for production safety.
 $is_deploy_restart = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_DEPLOY_TOKEN'])) {
+    $provided = (string)$_SERVER['HTTP_X_DEPLOY_TOKEN'];
     $deploy_secret = getenv('FMH_DEPLOY_TOKEN');
-    if ($deploy_secret && hash_equals($deploy_secret, $_SERVER['HTTP_X_DEPLOY_TOKEN'])) {
+    if (is_string($deploy_secret) && strlen($deploy_secret) >= 16 && hash_equals($deploy_secret, $provided)) {
         $is_deploy_restart = true;
+    } else {
+        $nonce_file = dirname(__DIR__, 2) . '/.fmh_deploy_nonce';
+        if (is_file($nonce_file) && is_readable($nonce_file)) {
+            $mtime = @filemtime($nonce_file);
+            $expected = trim((string)@file_get_contents($nonce_file));
+            if ($mtime !== false && (time() - $mtime) <= 120 && strlen($expected) >= 32 && hash_equals($expected, $provided)) {
+                @unlink($nonce_file);
+                $is_deploy_restart = true;
+            } elseif ($mtime !== false && (time() - $mtime) > 120) {
+                @unlink($nonce_file);
+            }
+        }
     }
-} elseif (isset($_GET['fmh_restart_backend']) && $_GET['fmh_restart_backend'] === 'fmh_deploy_2026') {
-    $is_deploy_restart = true;
 }
 
 if ($is_deploy_restart) {
@@ -65,18 +79,6 @@ if ($is_deploy_restart) {
         header('Content-Type: application/json');
         echo json_encode(['restarted' => true, 'alive' => $alive]);
         exit;
-}
-
-// Database cleanup trigger for production initialization (safe token authenticated)
-if (isset($_GET['fmh_clean_patients']) && $_GET['fmh_clean_patients'] === 'fmh_deploy_2026') {
-    putenv('PATH=/var/www/s0377/data/node/bin:/var/www/s0377/data/.local/bin:/usr/local/bin:/usr/bin:/bin');
-    putenv('HOME=/var/www/s0377/data');
-    putenv('PM2_HOME=/var/www/s0377/data/.pm2');
-    $dir = __DIR__;
-    $output = shell_exec("cd " . escapeshellarg($dir) . " && python3 scripts/clean_patient_data.py 2>&1");
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['cleaned' => true, 'output' => $output], JSON_UNESCAPED_UNICODE);
-    exit;
 }
 
 // Watchdog: auto-start or recover server.py if down with flock concurrency guard
@@ -185,19 +187,25 @@ curl_setopt($ch, CURLOPT_HEADER, true);
 curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $_SERVER['REQUEST_METHOD']);
 curl_setopt($ch, CURLOPT_TIMEOUT, 60);
 
-// Determine client IP
-$client_ip = !empty($_SERVER['HTTP_X_REAL_IP']) ? $_SERVER['HTTP_X_REAL_IP'] :
-             (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) ? explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0] : $_SERVER['REMOTE_ADDR']);
+// Determine client IP: trust REMOTE_ADDR directly unless coming through local Nginx reverse proxy
+$remote_addr = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+if (in_array($remote_addr, ['127.0.0.1', '::1'], true) && !empty($_SERVER['HTTP_X_REAL_IP'])) {
+    $client_ip = trim($_SERVER['HTTP_X_REAL_IP']);
+} else {
+    $client_ip = trim($remote_addr);
+}
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 
 $forward_headers = [
-    'X-Real-IP: ' . trim($client_ip),
-    'X-Forwarded-For: ' . trim($client_ip),
-    'X-Forwarded-Proto: https'
+    'X-Real-IP: ' . $client_ip,
+    'X-Forwarded-For: ' . $client_ip,
+    'X-Forwarded-Proto: ' . ($is_https ? 'https' : 'http')
 ];
 
 foreach (getallheaders() as $name => $value) {
     $lower = strtolower($name);
-    if (in_array($lower, ['host', 'content-length', 'connection'])) continue;
+    if (in_array($lower, ['host', 'content-length', 'connection', 'x-real-ip', 'x-forwarded-for', 'x-forwarded-proto'])) continue;
     $forward_headers[] = "$name: $value";
 }
 curl_setopt($ch, CURLOPT_HTTPHEADER, $forward_headers);

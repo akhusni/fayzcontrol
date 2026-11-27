@@ -28,38 +28,8 @@ const esc = (v) => String(v == null ? '' : v)
     against_medical_advice: 'Shifokor tavsiyasiga qarshi ketdi'
   };
 
-  // Clinic Doctor Profiles (display only).
-  //
-  // These carried each doctor's plaintext password, which meant anyone who
-  // could load this page could read the real login credentials for every
-  // doctor in the clinic. The list now holds only what the picker needs to
-  // show; the password is typed and verified server-side against its hash.
-  const CLINIC_DOCTORS = [
-    {
-      username: 'dr_xusan',
-      staff_id: 'STF-DOC-01',
-      name: 'Dr. Umarov Xusan Payziboyevich',
-      role: 'Bosh Shifokor / Narkolog-Psixiatr',
-      specialty: 'Narkologiya va Psixiatriya',
-      avatar: '👨‍⚕️'
-    },
-    {
-      username: 'dr_farida',
-      staff_id: 'STF-DOC-02',
-      name: 'Dr. Shermuxamedova Farida Miraxatovna',
-      role: 'Davolovchi Shifokor-Narkolog',
-      specialty: 'Narkologiya',
-      avatar: '👩‍⚕️'
-    },
-    {
-      username: 'dr_yuliya',
-      staff_id: 'STF-DOC-03',
-      name: 'Dr. Vasina Yuliya Aleksandrovna',
-      role: 'Davolovchi Shifokor-Psixiatr',
-      specialty: 'Psixiatriya va Psixoterapiya',
-      avatar: '👩‍⚕️'
-    }
-  ];
+  // Clinic doctors are loaded live from /api/staff (never hardcoded).
+  const CLINIC_DOCTORS = [];
 
   // Master State
   const state = {
@@ -79,7 +49,7 @@ const esc = (v) => String(v == null ? '' : v)
     currentFilter: 'all',
     searchQuery: '',
     activeTab: 'anamnesis',
-    currentTheme: localStorage.getItem('fmh_theme') || 'night',
+    currentTheme: (window.FMH_Theme ? window.FMH_Theme.get() : (localStorage.getItem('fmh_theme') || 'day')),
     newCase: {
       step: 1,
       intakeType: 'outpatient',
@@ -104,28 +74,12 @@ const esc = (v) => String(v == null ? '' : v)
   }
 
   // =========================================================================
-  // THEME ENGINE (DAY MODE ☀️ / NIGHT MODE 🌙)
+  // THEME ENGINE (delegated to unified theme_engine.js)
   // =========================================================================
   function applyTheme(theme) {
     if (window.FMH_Theme) {
       window.FMH_Theme.set(theme);
       state.currentTheme = window.FMH_Theme.get();
-      return;
-    }
-    state.currentTheme = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.className = `doctor-portal ${theme}-mode`;
-    localStorage.setItem(STORAGE_KEYS.THEME, theme);
-
-    const toggleBtn = document.getElementById('doctor-theme-toggle');
-    if (toggleBtn) {
-      if (theme === 'day') {
-        toggleBtn.innerHTML = '<i class="fas fa-moon" style="color: #6366f1;"></i> <span>Tungi</span>';
-        toggleBtn.title = "Tungi rejimga o'tish";
-      } else {
-        toggleBtn.innerHTML = '<i class="fas fa-sun" style="color: #fbbf24;"></i> <span>Kunduzgi</span>';
-        toggleBtn.title = "Kunduzgi rejimga o'tish";
-      }
     }
   }
 
@@ -133,10 +87,7 @@ const esc = (v) => String(v == null ? '' : v)
     if (window.FMH_Theme) {
       window.FMH_Theme.toggle();
       state.currentTheme = window.FMH_Theme.get();
-      return;
     }
-    const nextTheme = state.currentTheme === 'day' ? 'night' : 'day';
-    applyTheme(nextTheme);
   }
 
   // =========================================================================
@@ -325,23 +276,12 @@ const esc = (v) => String(v == null ? '' : v)
   }
 
   async function loadClinicalRecords() {
-    // 1. Anamnesis
-    const savedAnamnesis = localStorage.getItem(STORAGE_KEYS.ANAMNESIS);
-    if (savedAnamnesis) {
-      try { state.anamnesisMap = JSON.parse(savedAnamnesis); } catch (e) {}
-    }
-
-    // 2. Prescriptions
-    const savedRx = localStorage.getItem(STORAGE_KEYS.PRESCRIPTIONS);
-    if (savedRx) {
-      try { state.prescriptionsMap = JSON.parse(savedRx); } catch (e) {}
-    }
-
-    // 3. Daily Notes
-    const savedNotes = localStorage.getItem(STORAGE_KEYS.DAILY_NOTES);
-    if (savedNotes) {
-      try { state.dailyNotesMap = JSON.parse(savedNotes); } catch (e) {}
-    }
+    // PHI is never cached in browser localStorage; purge any stale legacy keys.
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ANAMNESIS);
+      localStorage.removeItem(STORAGE_KEYS.PRESCRIPTIONS);
+      localStorage.removeItem(STORAGE_KEYS.DAILY_NOTES);
+    } catch (_) {}
   }
 
   // =========================================================================
@@ -795,21 +735,24 @@ const esc = (v) => String(v == null ? '' : v)
 
       let dayCounterStr = '';
       if (p.active_admission && p.active_admission.admission_date) {
-        const adDate = new Date(p.active_admission.admission_date);
-        const today = new Date();
-        const diffDays = Math.max(1, Math.floor((today - adDate) / (1000 * 60 * 60 * 24)) + 1);
+        const parts = String(p.active_admission.admission_date).slice(0, 10).split('-').map(Number);
+        const adDate = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(p.active_admission.admission_date);
+        const nowLocal = new Date();
+        const todayLocal = new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate());
+        const diffDays = Math.max(1, Math.round((todayLocal - adDate) / (1000 * 60 * 60 * 24)) + 1);
         dayCounterStr = `<span class="day-counter-badge" style="margin-left:4px;"><i class="fas fa-clock"></i> ${diffDays}-kun</span>`;
       }
 
       const diag = p.diagnosis || p.primary_diagnosis || '';
-      const diagBadge = diag ? `<span class="status-pill" style="background: rgba(16, 185, 129, 0.12); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.3);"><i class="fas fa-tag"></i> ${diag.length > 30 ? diag.substring(0, 30) + '...' : diag}</span>` : '';
+      const diagTrimmed = diag.length > 30 ? diag.substring(0, 30) + '...' : diag;
+      const diagBadge = diag ? `<span class="status-pill" style="background: rgba(16, 185, 129, 0.12); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.3);"><i class="fas fa-tag"></i> ${escapeHtml(diagTrimmed)}</span>` : '';
 
       metaEl.innerHTML = `
-        <span><strong style="color: var(--doctor-cyan-light); font-family: var(--font-mono); font-size: 0.95rem;">${p.patient_code}</strong></span> • 
-        <span><i class="fas fa-user"></i> ${age} (${gender})</span> • 
-        <span><i class="fas fa-phone-alt"></i> ${p.phone || '+998 90 000-00-00'}</span> • 
-        <span><i class="fas fa-bed"></i> ${bed} ${dayCounterStr}</span> • 
-        <span class="status-pill status-active">${program}</span>
+        <span><strong style="color: var(--doctor-cyan-light); font-family: var(--font-mono); font-size: 0.95rem;">${escapeHtml(p.patient_code)}</strong></span> • 
+        <span><i class="fas fa-user"></i> ${escapeHtml(age)} (${escapeHtml(gender)})</span> • 
+        <span><i class="fas fa-phone-alt"></i> ${escapeHtml(p.phone || '—')}</span> • 
+        <span><i class="fas fa-bed"></i> ${escapeHtml(bed)} ${dayCounterStr}</span> • 
+        <span class="status-pill status-active">${escapeHtml(program)}</span>
         ${diagBadge ? ` • ${diagBadge}` : ''}
       `;
     }
@@ -823,7 +766,7 @@ const esc = (v) => String(v == null ? '' : v)
         allergyBanner.innerHTML = `
           <i class="fas fa-exclamation-triangle"></i>
           <div>
-            <strong>DORI ALLERGIYASI OGOHLANTIRISHI:</strong> Bemor <strong>${p.medical_allergies}</strong> ga yuqori sezuvchanlikka ega. Ushbu preparatlar va ularning analoglarini tayinlash qat'iyan taqiqlanadi!
+            <strong>DORI ALLERGIYASI OGOHLANTIRISHI:</strong> Bemor <strong>${escapeHtml(p.medical_allergies)}</strong> ga yuqori sezuvchanlikka ega. Ushbu preparatlar va ularning analoglarini tayinlash qat'iyan taqiqlanadi!
           </div>
         `;
       } else {
@@ -904,7 +847,7 @@ const esc = (v) => String(v == null ? '' : v)
     }
 
     state.anamnesisMap[p.id] = data;
-    localStorage.setItem(STORAGE_KEYS.ANAMNESIS, JSON.stringify(state.anamnesisMap));
+    if (window.FMH_DirtyGuard) window.FMH_DirtyGuard.markClean();
 
     // Update patient allergy if edited
     p.medical_allergies = data.allergic_status;
@@ -912,7 +855,7 @@ const esc = (v) => String(v == null ? '' : v)
     if (data.icd10_code) p.icd10_code = data.icd10_code;
 
     if (!silent) {
-      showToast(`✅ <strong>${p.full_name}</strong> konsultatsiyasi va kasallik tarixi muvaffaqiyatli saqlandi!`);
+      showToast(`✅ ${p.full_name} konsultatsiyasi va kasallik tarixi muvaffaqiyatli saqlandi!`);
     }
     renderPatientList();
     renderWorkstation();
@@ -926,8 +869,12 @@ const esc = (v) => String(v == null ? '' : v)
       return;
     }
 
-    // Auto-save consultation intake
-    await saveAnamnesis(true);
+    // Auto-save consultation intake and abort if server rejected
+    const saved = await saveAnamnesis(true);
+    if (!saved) {
+      showToast("Anamnez saqlanmadi — iltimos avval xatolikni tekshiring.", "danger");
+      return;
+    }
 
     // Switch to Prescriptions tab (Tab 2)
     switchTab('prescriptions');
@@ -949,9 +896,13 @@ const esc = (v) => String(v == null ? '' : v)
       return;
     }
 
-    await saveAnamnesis(true);
+    const saved = await saveAnamnesis(true);
+    if (!saved) {
+      showToast("Konsultatsiya saqlanmadi — server javobini tekshiring.", "danger");
+      return;
+    }
     const rxList = state.prescriptionsMap[p.id] || [];
-    showToast(`🎉 <strong>${p.full_name}</strong> konsultatsiyasi va ${rxList.length} ta dori tayinlovi yakunlandi!`, "success");
+    showToast(`🎉 ${p.full_name} konsultatsiyasi va ${rxList.length} ta dori tayinlovi yakunlandi!`, "success");
   }
 
   // Smart Clinical Templates for Anamnesis
@@ -2151,7 +2102,6 @@ const esc = (v) => String(v == null ? '' : v)
 
     if (!state.prescriptionsMap[p.id]) state.prescriptionsMap[p.id] = [];
     state.prescriptionsMap[p.id].unshift(rxData);
-    localStorage.setItem(STORAGE_KEYS.PRESCRIPTIONS, JSON.stringify(state.prescriptionsMap));
 
     // Reset Form
     if (!customRx) {
@@ -2248,7 +2198,6 @@ const esc = (v) => String(v == null ? '' : v)
           throw new Error(err.error || "Xatolik: Holatni yangilab bo'lmadi");
         }
 
-        localStorage.setItem(STORAGE_KEYS.PRESCRIPTIONS, JSON.stringify(state.prescriptionsMap));
         renderPrescriptionsTab();
         showToast(`Dori holati yangilandi: ${newStatus.toUpperCase()}`);
       } catch (err) {
@@ -2289,7 +2238,6 @@ const esc = (v) => String(v == null ? '' : v)
           }
 
           state.prescriptionsMap[patientId] = list.filter(rx => rx.id !== rxId);
-          localStorage.setItem(STORAGE_KEYS.PRESCRIPTIONS, JSON.stringify(state.prescriptionsMap));
           renderPrescriptionsTab();
           updateTabBadges();
           showToast("🗑️ Dori retseptdan o'chirildi");
@@ -2451,7 +2399,6 @@ const esc = (v) => String(v == null ? '' : v)
       // One note per stay per day: saving again today replaces today's note.
       state.dailyNotesMap[p.id] = (state.dailyNotesMap[p.id] || []).filter(n => normalizeNote(n).date !== todayStr);
       state.dailyNotesMap[p.id].unshift(newNote);
-      localStorage.setItem(STORAGE_KEYS.DAILY_NOTES, JSON.stringify(state.dailyNotesMap));
 
       // Reset Form
       document.getElementById('note-dynamics').value = '';
@@ -2905,10 +2852,9 @@ const esc = (v) => String(v == null ? '' : v)
         </div>
 
         <div class="a4-clinic-meta">
-          <div><strong>O'zR SSV Litsenziyasi:</strong> № 4082-00</div>
-          <div><strong>Manzil:</strong> Toshkent sh., Yunusobod t., Bodomzor str. 42</div>
-          <div><strong>Ishonch Telefoni:</strong> +998 (71) 200-03-03 / +998 (90) 372-03-03</div>
-          <div><strong>Veb-sayt:</strong> www.fayzmedicalhouse.uz</div>
+          <div><strong>Manzil:</strong> Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A</div>
+          <div><strong>Telefon:</strong> +998 71 209-99-10 / +998 90 372-03-03</div>
+          <div><strong>Portal:</strong> fayzcontrol.uz</div>
         </div>
       </div>
 
@@ -2949,10 +2895,10 @@ const esc = (v) => String(v == null ? '' : v)
         </div>
 
         <div style="text-align: right;">
-          <div style="font-weight: 700; color: #0f172a;">Hujjat Verifikatsiyasi:</div>
-          <div style="font-size: 10px; color: #64748b; margin-top: 4px;">Sertifikat kodi: EMR-${p.patient_code}-${Math.floor(Math.random()*8999+1000)}</div>
+          <div style="font-weight: 700; color: #0f172a;">Hujjat ma'lumotlari:</div>
+          <div style="font-size: 10px; color: #64748b; margin-top: 4px;">Bemor kodi: ${escapeHtml(p.patient_code || '—')}</div>
           <div style="font-size: 10px; color: #64748b;">Chop etilgan vaqt: ${new Date().toLocaleTimeString('uz-UZ')}</div>
-          <div style="margin-top: 10px; font-size: 9px; color: #94a3b8;">Ushbu hujjat Fayz Medical House EMR MySQL 8.0 ma'lumotlar bazasi tomonidan tasdiqlangan.</div>
+          <div style="margin-top: 10px; font-size: 9px; color: #94a3b8;">Fayz Medical House — Rasmiy klinik hujjat</div>
         </div>
       </div>
     `;
@@ -3380,33 +3326,14 @@ const esc = (v) => String(v == null ? '' : v)
     }
 
     if (beds.length === 0) {
-      const fallbackRooms = [
-        { room: "11", type: "Standart", beds: ["1A", "1B"] },
-        { room: "12", type: "Standart", beds: ["2A", "2B"] },
-        { room: "21", type: "VIP", beds: ["3A", "3B"] },
-        { room: "22", type: "VIP", beds: ["4A", "4B"] },
-        { room: "23", type: "Standart", beds: ["5A", "5B"] },
-        { room: "24", type: "Standart", beds: ["6A", "6B"] },
-        { room: "25", type: "Standart", beds: ["7A", "7B"] }
-      ];
-      fallbackRooms.forEach(r => {
-        r.beds.forEach(b => {
-          beds.push({
-            bed_id: `BED-${b}`,
-            room_number: r.room,
-            bed_number: b,
-            room_type: r.type,
-            status: 'available',
-            patient_name: ''
-          });
-        });
-      });
+      select.innerHTML = '<option value="">— Bo\'sh koykalar topilmadi (serverni tekshiring) —</option>';
+      return;
     }
 
     select.innerHTML = '<option value="">— Bo\'sh koykani tanlang —</option>' + beds.map(b => {
       const isOccupied = b.status === 'occupied' || (b.patient_name && b.patient_name.trim() !== '');
-      const label = `${b.room_number}-xona (${b.room_type}) — Koyka ${b.bed_number} ${isOccupied ? `[Band: ${b.patient_name}]` : "[Bo'sh]"}`;
-      return `<option value="${b.bed_id}" data-room="${b.room_number}" data-bed="${b.bed_number}" data-type="${b.room_type}" ${isOccupied ? 'disabled style="color: #94a3b8;"' : ''}>${label}</option>`;
+      const label = `${escapeHtml(b.room_number)}-xona (${escapeHtml(b.room_type)}) — Koyka ${escapeHtml(b.bed_number)} ${isOccupied ? `[Band: ${escapeHtml(b.patient_name)}]` : "[Bo'sh]"}`;
+      return `<option value="${escapeHtml(b.bed_id)}" data-room="${escapeHtml(b.room_number)}" data-bed="${escapeHtml(b.bed_number)}" data-type="${escapeHtml(b.room_type)}" ${isOccupied ? 'disabled style="color: #94a3b8;"' : ''}>${label}</option>`;
     }).join('');
 
     select.onchange = () => {
@@ -3782,14 +3709,12 @@ const esc = (v) => String(v == null ? '' : v)
           diagnosis_secondary: passport ? `Pasport/PINFL: ${passport}` : '',
           icd10_code: icdCode
         };
-        localStorage.setItem(STORAGE_KEYS.ANAMNESIS, JSON.stringify(state.anamnesisMap));
 
         if (state.newCase.prescriptions.length > 0) {
           state.prescriptionsMap[patientId] = state.newCase.prescriptions.map(rx => ({
             ...rx,
             doctor_name: state.authenticatedDoctor.name
           }));
-          localStorage.setItem(STORAGE_KEYS.PRESCRIPTIONS, JSON.stringify(state.prescriptionsMap));
         }
 
         state.patients.unshift(newPatient);

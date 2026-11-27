@@ -1,0 +1,247 @@
+/* ==========================================================================
+   FAYZ MEDICAL HOUSE — CLINICAL DESIGN SYSTEM TOKENS
+   Single source of truth for typography, surfaces, semantic clinical status,
+   spacing, elevation, and Day Shift (default) / Night Shift themes.
+   ========================================================================== */
+
+:root,
+[data-theme="day"],
+[data-theme="light"],
+body.day-mode,
+body.light-mode {
+  color-scheme: light;
+
+  /* Typography */
+  --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Surfaces (Clinical Day Shift — Crisp, Glare-Free, High Legibility) */
+  --bg-base: #f4f7fb;
+  --bg-deep: #e8eef6;
+  --bg-main: #f4f7fb;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-panel: #ffffff;
+  --bg-panel-hover: #f1f5f9;
+  --bg-subtle: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #ffffff;
+
+  /* Text Hierarchy (WCAG AAA Primary / AA Secondary) */
+  --text-primary: #0f172a;
+  --text-main: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --heading-color: #0f172a;
+  --text-inverse: #ffffff;
+
+  /* Borders & Focus */
+  --border-subtle: #e2e8f0;
+  --border-color: #cbd5e1;
+  --border-strong: #94a3b8;
+  --border-focus: #0284c7;
+  --border-glow: rgba(2, 132, 199, 0.22);
+  --ring-focus: 0 0 0 3px rgba(2, 132, 199, 0.22);
+
+  /* Brand & Clinical Primary */
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-light: #0ea5e9;
+  --primary-dark: #075985;
+  --primary-bg: #e0f2fe;
+  --primary-glow: rgba(2, 132, 199, 0.16);
+  --accent-teal: #0d9488;
+  --accent-teal-bg: #ccfbf1;
+
+  /* Clinical Semantic Palette */
+  --success: #059669;
+  --success-text: #047857;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+
+  --warning: #d97706;
+  --warning-text: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+
+  --info: #4f46e5;
+  --info-text: #4338ca;
+  --info-bg: #eef2ff;
+  --info-border: #c7d2fe;
+
+  /* Department Accents */
+  --color-super: #7c3aed;
+  --color-doctor: #0284c7;
+  --color-building: #0d9488;
+  --color-accounting: #059669;
+  --color-hr: #4f46e5;
+  --color-reception: #0891b2;
+  --color-crm: #e11d48;
+  --color-warehouse: #d97706;
+
+  /* Tables & Modals */
+  --table-th-bg: #f8fafc;
+  --table-th-color: #334155;
+  --table-tr-hover: #f1f5f9;
+  --table-border: #e2e8f0;
+  --modal-backdrop: rgba(15, 23, 42, 0.56);
+  --modal-bg: #ffffff;
+  --modal-header-bg: #f8fafc;
+  --modal-border: #cbd5e1;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --card-shadow: var(--shadow-sm);
+
+  /* Layout & Radii */
+  --header-height: 60px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Legacy Portal Alias Bridge (keeps existing page stylesheets cohesive) */
+  --emerald: var(--success);
+  --amber: var(--warning);
+  --rose: var(--danger);
+  --cyan: var(--primary);
+  --indigo: var(--info);
+  --doctor-cyan: var(--primary);
+  --doctor-cyan-light: var(--primary-light);
+}
+
+/* ==========================================================================
+   NIGHT SHIFT THEME (Eye-Safe Clinical Dark Slate — Zero Harsh Neon Glare)
+   ========================================================================== */
+[data-theme="night"],
+body.night-mode {
+  color-scheme: dark;
+
+  --bg-base: #070d19;
+  --bg-deep: #040812;
+  --bg-main: #091120;
+  --bg-surface: #0f1a2e;
+  --bg-card: #111d33;
+  --bg-card-hover: #172642;
+  --bg-panel: #101b30;
+  --bg-panel-hover: #182845;
+  --bg-subtle: #13213b;
+  --bg-input: #0a1324;
+  --bg-glass: rgba(11, 20, 38, 0.88);
+  --bg-elevated: #15233d;
+
+  --text-primary: #f1f5f9;
+  --text-main: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --heading-color: #ffffff;
+  --text-inverse: #0f172a;
+
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-color: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.36);
+  --border-focus: #38bdf8;
+  --border-glow: rgba(56, 189, 248, 0.28);
+  --ring-focus: 0 0 0 3px rgba(56, 189, 248, 0.28);
+
+  --primary: #38bdf8;
+  --primary-hover: #7dd3fc;
+  --primary-light: #7dd3fc;
+  --primary-dark: #0284c7;
+  --primary-bg: rgba(56, 189, 248, 0.15);
+  --primary-glow: rgba(56, 189, 248, 0.24);
+  --accent-teal: #2dd4bf;
+  --accent-teal-bg: rgba(45, 212, 191, 0.15);
+
+  --success: #10b981;
+  --success-text: #34d399;
+  --success-bg: rgba(16, 185, 129, 0.15);
+  --success-border: rgba(52, 211, 153, 0.34);
+
+  --warning: #f59e0b;
+  --warning-text: #fbbf24;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(251, 191, 36, 0.34);
+
+  --danger: #f43f5e;
+  --danger-text: #fda4af;
+  --danger-bg: rgba(244, 63, 94, 0.16);
+  --danger-border: rgba(251, 113, 133, 0.36);
+
+  --info: #818cf8;
+  --info-text: #a5b4fc;
+  --info-bg: rgba(99, 102, 241, 0.18);
+  --info-border: rgba(129, 140, 248, 0.36);
+
+  --color-super: #c084fc;
+  --color-doctor: #38bdf8;
+  --color-building: #2dd4bf;
+  --color-accounting: #34d399;
+  --color-hr: #818cf8;
+  --color-reception: #22d3ee;
+  --color-crm: #fb7185;
+  --color-warehouse: #fbbf24;
+
+  --table-th-bg: #0c1629;
+  --table-th-color: #cbd5e1;
+  --table-tr-hover: rgba(56, 189, 248, 0.06);
+  --table-border: rgba(148, 163, 184, 0.12);
+  --modal-backdrop: rgba(2, 6, 16, 0.74);
+  --modal-bg: #101c33;
+  --modal-header-bg: #14223d;
+  --modal-border: rgba(56, 189, 248, 0.26);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.56);
+  --card-shadow: var(--shadow-sm);
+}
+
+/* Tabular numeral enforcement for clinical vitals, dates, and UZS finance */
+.tabular-nums,
+.font-mono,
+[data-numeric],
+td[data-amount],
+.kpi-value,
+.fmh-kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Global accessible focus ring (never suppress outline without replacement) */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

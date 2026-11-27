@@ -63,7 +63,7 @@ def run_installation():
 
     # Step 2: Validate Data Files
     print("\n[2/4] Tizim ma'lumotlar fayllarini tekshirish...")
-    json_files = ['reception_db.json', 'accounting_db.json', 'hr_db.json', 'clinic_rooms.json', 'pharmacology_db.json']
+    json_files = ['clinic_rooms.json', 'pricing_config.json', 'pharmacology_db.json', 'fayz_house_meds.json']
     for jf in json_files:
         p = os.path.join(DATA_DIR, jf)
         if os.path.exists(p):

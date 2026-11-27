@@ -66,6 +66,8 @@ API_BASE = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 def send_telegram_message(message_thread_id, text, parse_mode="HTML"):
     """Send text message to a specific topic in Telegram supergroup."""
+    if not ENABLED:
+        return None
     url = f"{API_BASE}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
@@ -88,6 +90,8 @@ def send_telegram_message(message_thread_id, text, parse_mode="HTML"):
 
 def send_telegram_document(message_thread_id, file_path, caption=None, parse_mode="HTML"):
     """Send file/document to a specific topic using multipart/form-data."""
+    if not ENABLED:
+        return None
     url = f"{API_BASE}/sendDocument"
     boundary = "----WebKitFormBoundary" + os.urandom(16).hex()
     
@@ -292,7 +296,10 @@ def generate_and_send_doctors_report(target_date=None):
         FROM medical_histories mh
         ORDER BY mh.updated_at DESC
     """)
-    histories = {r["patient_id"]: dict(r) for r in cur.fetchall()}
+    histories = {}
+    for r in cur.fetchall():
+        if r["patient_id"] not in histories:
+            histories[r["patient_id"]] = dict(r)
 
     cur.execute("""
         SELECT dn.patient_id, dn.patient_condition, dn.dynamics_notes, dn.vital_bp_systolic,
@@ -449,27 +456,36 @@ def fetch_comprehensive_financial_data(target_date=None):
 
     conn.close()
 
-    # Calculate Cash Flow
-    income_today = sum(float(t.get("amount") or 0) for t in today_transactions if t.get("transaction_type") == "income")
-    expense_today = sum(float(t.get("amount") or 0) for t in today_transactions if t.get("transaction_type") == "expense")
+    # Calculate Cash Flow (excluding internal cash->bank incasso transfers from operating expenses)
+    def _is_transfer(t):
+        return (t.get("category") or "").strip().lower() == "incasso"
+
+    income_today = sum(float(t.get("amount") or 0) for t in today_transactions if t.get("transaction_type") == "income" and not _is_transfer(t))
+    expense_today = sum(float(t.get("amount") or 0) for t in today_transactions if t.get("transaction_type") == "expense" and not _is_transfer(t))
     net_today = income_today - expense_today
 
-    income_all = sum(float(t.get("amount") or 0) for t in all_transactions if t.get("transaction_type") == "income")
-    expense_all = sum(float(t.get("amount") or 0) for t in all_transactions if t.get("transaction_type") == "expense")
+    income_all = sum(float(t.get("amount") or 0) for t in all_transactions if t.get("transaction_type") == "income" and not _is_transfer(t))
+    expense_all = sum(float(t.get("amount") or 0) for t in all_transactions if t.get("transaction_type") == "expense" and not _is_transfer(t))
     net_all = income_all - expense_all
 
-    # Payment Methods Breakdown (All-time and today)
+    # Payment Methods Breakdown (signed net by transaction_type, excluding internal incasso)
     methods_today = {}
     for t in today_transactions:
+        if _is_transfer(t):
+            continue
         m = t.get("payment_method") or "Boshqa"
         amt = float(t.get("amount") or 0)
-        methods_today[m] = methods_today.get(m, 0.0) + amt
+        signed = amt if t.get("transaction_type") == "income" else -amt
+        methods_today[m] = methods_today.get(m, 0.0) + signed
 
     methods_all = {}
     for t in all_transactions:
+        if _is_transfer(t):
+            continue
         m = t.get("payment_method") or "Boshqa"
         amt = float(t.get("amount") or 0)
-        methods_all[m] = methods_all.get(m, 0.0) + amt
+        signed = amt if t.get("transaction_type") == "income" else -amt
+        methods_all[m] = methods_all.get(m, 0.0) + signed
 
     # Debtors calculation
     total_billed = sum(float(inv.get("total_billed") or 0) for inv in inpatient_ledger)
@@ -482,8 +498,8 @@ def fetch_comprehensive_financial_data(target_date=None):
     pharmacy_total_value = sum(float(m.get("total_value") or 0) for m in pharmacy_stock)
     pharmacy_low_count = sum(1 for m in pharmacy_stock if m.get("is_low_stock"))
 
-    # Payroll Total
-    payroll_monthly_total = sum(float(s.get("salary_base") or 0) for s in staff_list)
+    # Payroll Total (active staff only)
+    payroll_monthly_total = sum(float(s.get("salary_base") or 0) for s in staff_list if int(s.get("is_active") if s.get("is_active") is not None else 1))
 
     return {
         "target_date": target_date,
@@ -1093,8 +1109,7 @@ def generate_comprehensive_pdf(data, output_path):
     # Header
     story.append(Paragraph("FAYZ MEDICAL HOUSE", clinic_style))
     story.append(Spacer(1, 2))
-    story.append(Paragraph("Toshkent sh., Chilonzor tumani, Muqimiy ko'chasi 44-uy | Tel: +998 71 200-44-00", sub_style))
-    story.append(Paragraph("Litsenziya: № 14285-L Toshkent Sh. SSV | INN: 309812456 | H/r: 20208000900123456001", sub_style))
+    story.append(Paragraph("Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi 2A | Tel: +998 71 209-99-10 | +998 90 372-03-03", sub_style))
     story.append(Spacer(1, 6))
     story.append(HRFlowable(width="100%", thickness=1.5, color=PRIMARY, spaceAfter=8))
 
@@ -1473,49 +1488,54 @@ def generate_and_send_daily_closing_report(target_date=None):
     """
     data = fetch_comprehensive_financial_data(target_date)
     conn = db.get_db()
-    cur = conn.cursor()
+    iso_d = data['iso_date']
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT 
+                COALESCE(SUM(CASE WHEN transaction_type = 'income' AND COALESCE(category, '') != 'incasso' AND transaction_date = ? THEN amount ELSE 0 END), 0) AS today_received,
+                COALESCE(SUM(CASE WHEN transaction_type = 'expense' AND COALESCE(category, '') != 'incasso' AND transaction_date = ? THEN amount ELSE 0 END), 0) AS today_spent,
+                COALESCE(SUM(CASE WHEN COALESCE(category, '') = 'incasso' THEN 0 WHEN transaction_type = 'income' THEN amount ELSE -amount END), 0) AS total_clinic_money,
+                
+                -- Balance in Cash (Naqd)
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('cash', 'cash_register') 
+                    THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
+                    ELSE 0 END), 0) AS balance_cash,
 
-    cur.execute("""
-        SELECT 
-            COALESCE(SUM(CASE WHEN transaction_type = 'income' AND transaction_date = CURDATE() THEN amount ELSE 0 END), 0) AS today_received,
-            COALESCE(SUM(CASE WHEN transaction_type = 'expense' AND transaction_date = CURDATE() THEN amount ELSE 0 END), 0) AS today_spent,
-            COALESCE(SUM(CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END), 0) AS total_clinic_money,
-            
-            -- Balance in Cash (Naqd)
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('cash', 'cash_register') 
-                THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
-                ELSE 0 END), 0) AS balance_cash,
+                -- Balance in P2P (Karta o'tkazma / Click / Payme)
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('card_transfer', 'p2p', 'payme_click', 'click', 'payme') 
+                    THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
+                    ELSE 0 END), 0) AS balance_p2p,
 
-            -- Balance in P2P (Karta o'tkazma / Click / Payme)
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('card_transfer', 'p2p', 'payme_click', 'click', 'payme') 
-                THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
-                ELSE 0 END), 0) AS balance_p2p,
+                -- Balance in Bank Account & Terminal
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('bank_wire', 'terminal', 'bank') 
+                    THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
+                    ELSE 0 END), 0) AS balance_bank,
 
-            -- Balance in Bank Account & Terminal
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('bank_wire', 'terminal', 'bank') 
-                THEN (CASE WHEN transaction_type = 'income' THEN amount ELSE -amount END) 
-                ELSE 0 END), 0) AS balance_bank,
+                -- Target Date Received by Channel
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('cash', 'cash_register') AND transaction_type = 'income' AND COALESCE(category, '') != 'incasso' AND transaction_date = ? 
+                    THEN amount ELSE 0 END), 0) AS today_received_cash,
 
-            -- Today Received by Channel
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('cash', 'cash_register') AND transaction_type = 'income' AND transaction_date = CURDATE() 
-                THEN amount ELSE 0 END), 0) AS today_received_cash,
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('card_transfer', 'p2p', 'payme_click', 'click', 'payme') AND transaction_type = 'income' AND COALESCE(category, '') != 'incasso' AND transaction_date = ? 
+                    THEN amount ELSE 0 END), 0) AS today_received_p2p,
 
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('card_transfer', 'p2p', 'payme_click', 'click', 'payme') AND transaction_type = 'income' AND transaction_date = CURDATE() 
-                THEN amount ELSE 0 END), 0) AS today_received_p2p,
+                COALESCE(SUM(CASE 
+                    WHEN payment_method IN ('bank_wire', 'terminal', 'bank') AND transaction_type = 'income' AND COALESCE(category, '') != 'incasso' AND transaction_date = ? 
+                    THEN amount ELSE 0 END), 0) AS today_received_bank
 
-            COALESCE(SUM(CASE 
-                WHEN payment_method IN ('bank_wire', 'terminal', 'bank') AND transaction_type = 'income' AND transaction_date = CURDATE() 
-                THEN amount ELSE 0 END), 0) AS today_received_bank
-
-        FROM accounting_transactions
-    """)
-    totals_row = cur.fetchone() or {}
-    conn.close()
+            FROM accounting_transactions
+        """, (iso_d, iso_d, iso_d, iso_d, iso_d))
+        totals_row = cur.fetchone() or {}
+        cur.execute("SELECT COUNT(*) AS cnt FROM admissions WHERE status = 'active'")
+        _act_row = cur.fetchone()
+        active_inpatients_cnt = int((_act_row['cnt'] if isinstance(_act_row, dict) or hasattr(_act_row, 'keys') else _act_row[0]) or 0) if _act_row else 0
+    finally:
+        conn.close()
 
     today_received = float(totals_row.get('today_received', 0))
     today_spent = float(totals_row.get('today_spent', 0))
@@ -1554,7 +1574,7 @@ def generate_and_send_daily_closing_report(target_date=None):
         "🧾 <b>3. QO'SHIMCHA AKTIVLAR VA QARZLAR:</b>",
         f"⚠️ <b>Bemorlar qarzdorligi (Kutilayotgan tushum):</b> {format_currency(data['total_debt'])} UZS",
         f"📦 <b>Ombordagi dori zaxirasi qiymati:</b> {format_currency(data['pharmacy_total_value'])} UZS",
-        f"👥 <b>Statsionardagi faol bemorlar:</b> {len(data['inpatient_ledger'])} nafar",
+        f"👥 <b>Statsionardagi faol bemorlar:</b> {active_inpatients_cnt} nafar",
         "",
         "━━━━━━━━━━━━━━━━━━━━━━━━━",
         "📎 <b>ILOVADA KUN YAKUNI BO'YICHA AUDIT HUJJATLARI:</b>",
@@ -1638,9 +1658,10 @@ def start_daily_closing_scheduler():
                 today_iso = now.date().isoformat()
                 if now.hour >= 21 and _last_closing_date != today_iso:
                     print(f"[*] Soat 21:00! Kunlik moliya yakuni hisoboti yuborilmoqda: {today_iso}")
+                    generate_and_send_daily_closing_report()
+                    # Persist sent date ONLY after successful dispatch so transient errors retry.
                     _last_closing_date = today_iso
                     _save_last_closing_date(today_iso)
-                    generate_and_send_daily_closing_report()
             except Exception as e:
                 print(f"[Daily Closing Scheduler Error] {e}")
             import time
@@ -2025,13 +2046,9 @@ def start_transaction_watchdog():
                 for row in rows:
                     t_id = row['id']
                     if not _is_already_notified(t_id):
+                        # Trigger notification BEFORE marking t_id notified (marking first caused
+                        # notify_payment_entered_sync to immediately abort on TXN-<pay_id>!).
                         if row.get('payment_id'):
-                            # The payment id is what the request thread claims;
-                            # remember the row too so it is checked only once.
-                            _mark_as_notified(t_id)
-                        # Trigger notification
-                        if row.get('payment_id'):
-                            # It's a payment-linked transaction
                             notify_payment_entered_sync({
                                 'id': row['payment_id'],
                                 'invoice_id': row.get('related_invoice_id'),
@@ -2041,6 +2058,7 @@ def start_transaction_watchdog():
                                 'notes': row.get('description'),
                                 'staff_id': row.get('recorded_by_staff_id')
                             })
+                            _mark_as_notified(t_id)
                         else:
                             # Direct accounting transaction
                             notify_accounting_transaction_entered_sync({

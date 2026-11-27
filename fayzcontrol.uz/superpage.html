@@ -7,2392 +7,421 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fayz Medical House — Yagona Super-Boshqaruv Portali (10 Bo'lim)</title>
-  <meta name="description" content="Fayz Medical House Narkologiya va Reabilitatsiya Klinikasi — Yagona Integratsiyalashgan Boshqaruv Tizimi.">
+  <title>Boshqaruv Markazi | Fayz Medical House</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 
-    <link rel="stylesheet" href="css/unified_print.css?v=6.1">
-<!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-  <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/superpage.css?v=3.3">
-  <link rel="stylesheet" href="css/building_management.css?v=3.1">
-  <link rel="stylesheet" href="css/unified_header.css?v=8.3">
-
-  <!-- Centralized Enterprise Theme & Shift Engine -->
-  <script src="js/theme_engine.js"></script>
-  <script src="js/fmh_dialogs.js?v=3.1"></script>
-  <script src="js/fmh_pricing.js?v=1.1"></script>
+  <script src="js/theme_engine.js?v=10.0"></script>
+  <link rel="stylesheet" href="css/unified_header.css?v=10.0">
+  <link rel="stylesheet" href="css/superpage.css?v=10.0">
 </head>
-<body class="super-portal-page">
+<body>
+  <a href="#main-content" class="fmh-skip-link">Asosiy kontentga o'tish</a>
 
-  <!-- ==========================================================================
-       UNIFIED MASTER PORTAL HEADER & NAVIGATION (LOCKED 3-ZONE GRID)
-       ========================================================================== -->
-  <header class="portal-header">
-    <div class="portal-nav-wrapper">
-      
-      <!-- ZONE 1: FIXED LEFT BRAND ANCHOR -->
-      <a href="superpage.html" class="portal-brand" title="Fayz Medical House">
-                        <div class="portal-brand-logo" style="width: 38px; height: 38px; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; border-radius: 10px; background: #ffffff; display: flex; align-items: center; justify-content: center; padding: 2px; overflow: hidden; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.18);">
-          <img src="assets/images/logo-emblem.png" alt="FMH" width="34" height="34" style="width: 34px; height: 34px; max-width: 34px; max-height: 34px; object-fit: contain; display: block;">
-        </div>
-        <div class="portal-brand-text">
-          <div class="portal-brand-title">FAYZ MEDICAL HOUSE</div>
-          <div class="portal-brand-subtitle">HOSPITAL MANAGEMENT SUITE</div>
-        </div>
-      </a>
+  <header class="portal-header" data-fmh-shell="1" data-subtitle="Boshqaruv Markazi"></header>
 
-      <!-- ZONE 2: CENTER MASTER 7-PORTAL NAVIGATION -->
-      <div class="portal-center-nav-zone">
-        <nav class="portal-master-nav" aria-label="Bo'limlar">
-          <!-- Qabul -->
-          <div class="fmh-dept-dropdown dept-qabul">
-            <div class="fmh-dept-trigger-group">
-              <a href="reception.html" class="fmh-dept-trigger-link" title="Qabul (Qabulxona)">
-                <i class="fas fa-concierge-bell"></i> <span>Qabul</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="reception.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-concierge-bell"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Qabulxona</span>
-                  <span class="fmh-dept-item-desc">Bemorlar qabuli, navbat va ro'yxat</span>
-                </span>
-              </a>
-              <a href="crm.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-address-book"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Bemorlar CRM</span>
-                  <span class="fmh-dept-item-desc">Bemorlar reestri va to'liq dossye</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Klinika -->
-          <div class="fmh-dept-dropdown dept-klinika">
-            <div class="fmh-dept-trigger-group">
-              <a href="doctor.html" class="fmh-dept-trigger-link" title="Klinika (Shifokor Posti)">
-                <i class="fas fa-user-md"></i> <span>Klinika</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (5 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="doctor.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-user-md"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Shifokor Posti</span>
-                  <span class="fmh-dept-item-desc">EMR, tashxis, dori tayinlash va ko'rik</span>
-                </span>
-              </a>
-              <a href="consultation.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-user-doctor"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Konsultatsiya</span>
-                  <span class="fmh-dept-item-desc">Narkologik / psixiatrik konsultatsiya</span>
-                </span>
-              </a>
-              <a href="ward.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-stethoscope"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Statsionar Ko'rigi</span>
-                  <span class="fmh-dept-item-desc">Yotgan bemorlarning kunlik ko'riklari</span>
-                </span>
-              </a>
-              <a href="nurse.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-syringe"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Hamshira Posti</span>
-                  <span class="fmh-dept-item-desc">Dori berish, muolaja va ko'rsatkichlar</span>
-                </span>
-              </a>
-              <a href="medical_blank.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-file-lines"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Tibbiy Blanklar</span>
-                  <span class="fmh-dept-item-desc">A4 tibbiy blanklar va shablonlar</span>
-                </span>
-              </a>
-              <a href="patient_dossier.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-file-pdf"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">PDF Dossye & Tarix</span>
-                  <span class="fmh-dept-item-desc">Bemorlarning 2-4 sahifali rasmiy PDF kasallik tarixi va dori varaqasi</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Statsionar -->
-          <div class="fmh-dept-dropdown dept-statsionar">
-            <div class="fmh-dept-trigger-group">
-              <a href="building_management.html" class="fmh-dept-trigger-link" title="Statsionar (Palatalar Xaritasi)">
-                <i class="fas fa-bed"></i> <span>Statsionar</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="building_management.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-bed"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Palatalar Xaritasi</span>
-                  <span class="fmh-dept-item-desc">24 karavot CAD, bandlik va joylashtirish</span>
-                </span>
-              </a>
-              <a href="duty_schedule.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-calendar-check"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Navbatchilik</span>
-                  <span class="fmh-dept-item-desc">24/7 navbatchilik jadvali va smenalar</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Moliya -->
-          <div class="fmh-dept-dropdown dept-moliya">
-            <div class="fmh-dept-trigger-group">
-              <a href="accounting.html" class="fmh-dept-trigger-link" title="Moliya (Buxgalteriya)">
-                <i class="fas fa-coins"></i> <span>Moliya</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (3 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="accounting.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-coins"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Buxgalteriya</span>
-                  <span class="fmh-dept-item-desc">Kassa qoldiqlari, tushum, xarajat, maosh</span>
-                </span>
-              </a>
-              <a href="warehouse.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-boxes-stacked"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Dori Ombori</span>
-                  <span class="fmh-dept-item-desc">Dori va materiallar kirim/chiqim, FEFO</span>
-                </span>
-              </a>
-              <a href="owner.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-chart-line"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Pul Oqimi</span>
-                  <span class="fmh-dept-item-desc">Rahbar uchun umumiy moliyaviy tahlil</span>
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Boshqaruv (Faol) -->
-          <div class="fmh-dept-dropdown dept-boshqaruv active-dept">
-            <div class="fmh-dept-trigger-group">
-              <a href="superpage.html" class="fmh-dept-trigger-link" title="Boshqaruv (Super-Portal)">
-                <i class="fas fa-crown"></i> <span>Boshqaruv</span>
-              </a>
-              <button type="button" class="fmh-dept-trigger-arrow" aria-haspopup="true" aria-expanded="false" title="Barcha sahifalar (2 ta)">
-                <i class="fas fa-chevron-down fmh-dept-arrow"></i>
-              </button>
-            </div>
-            <div class="fmh-dept-menu" role="menu">
-              <a href="superpage.html" class="fmh-dept-item active" role="menuitem" aria-current="page">
-                <span class="fmh-dept-item-icon"><i class="fas fa-crown"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">Super-Portal</span>
-                  <span class="fmh-dept-item-desc">Boshqaruv markazi, narxlar va sozlamalar</span>
-                </span>
-                <span class="fmh-dept-item-badge">Faol</span>
-              </a>
-              <a href="hr.html" class="fmh-dept-item" role="menuitem">
-                <span class="fmh-dept-item-icon"><i class="fas fa-users-cog"></i></span>
-                <span class="fmh-dept-item-content">
-                  <span class="fmh-dept-item-title">HR & Kadrlar</span>
-                  <span class="fmh-dept-item-desc">Xodimlar ro'yxati, davomat va oyliklar</span>
-                </span>
-              </a>
-            </div>
-          </div>
-        </nav>
+  <main id="main-content" class="cmd-page">
+    <!-- Hero Command Header -->
+    <section class="cmd-hero">
+      <div class="cmd-hero-text">
+        <div class="cmd-eyebrow"><span class="cmd-live-dot"></span> Jonli Klinik Holat</div>
+        <h1 class="cmd-title" id="cmd-greeting">Fayz Medical House — Boshqaruv Markazi</h1>
+        <p class="cmd-sub" id="cmd-date-subtitle">Ma'lumotlar bazasidan real vaqt ko'rsatkichlari yuklanmoqda...</p>
       </div>
+      <div class="cmd-hero-actions">
+        <button type="button" class="fmh-btn" id="btn-cmd-refresh">
+          <i class="fas fa-rotate"></i> Yangilash
+        </button>
+        <button type="button" class="fmh-btn fmh-btn-primary fmh-readonly-hidden" id="btn-open-admin">
+          <i class="fas fa-sliders"></i> Sozlamalar &amp; Audit
+        </button>
+      </div>
+    </section>
 
-      <!-- ZONE 3: RIGHT ACTIONS & TOOLS -->
-      <div class="portal-actions-cluster">
-        <!-- User Profile & Fast Role Switcher -->
-        <div class="user-role-widget">
-          <button type="button" class="btn-role-switcher" onclick="window.FMH_Super.openRoleSwitcherModal()" title="Foydalanuvchi va Rolni Tanlash (RBAC)">
-            <span class="user-avatar-badge" id="current-user-avatar">👑</span>
-            <span class="user-info-cluster">
-              <span class="user-display-name" id="current-user-name">Superadmin</span>
-            </span>
-            <i class="fas fa-chevron-down" style="font-size: 0.65rem; margin-left: 2px; opacity: 0.7;"></i>
+    <!-- Real-Time KPI Pulse Grid -->
+    <section class="fmh-kpi-grid cmd-kpi-grid" aria-label="Asosiy ko'rsatkichlar">
+      <article class="fmh-kpi">
+        <div class="fmh-kpi-label">
+          <span>Statsionar Bandlik</span>
+          <i class="fas fa-bed cmd-icon-teal"></i>
+        </div>
+        <div class="fmh-kpi-value" id="kpi-beds-ratio">— / —</div>
+        <div class="cmd-progress-track" aria-hidden="true">
+          <div class="cmd-progress-fill" id="kpi-beds-bar"></div>
+        </div>
+        <div class="fmh-kpi-sub" id="kpi-beds-sub">Bo'sh o'rinlar: —</div>
+      </article>
+
+      <article class="fmh-kpi">
+        <div class="fmh-kpi-label">
+          <span>Bugungi Qabul &amp; Murojaatlar</span>
+          <i class="fas fa-concierge-bell cmd-icon-primary"></i>
+        </div>
+        <div class="fmh-kpi-value" id="kpi-today-apts">—</div>
+        <div class="fmh-kpi-sub" id="kpi-reception-sub">Ambulator: — · Qo'ng'iroqlar: —</div>
+      </article>
+
+      <article class="fmh-kpi fmh-readonly-hidden" id="kpi-card-finance">
+        <div class="fmh-kpi-label">
+          <span>Yig'ilgan Tushum &amp; Sof Natija</span>
+          <i class="fas fa-coins cmd-icon-success"></i>
+        </div>
+        <div class="fmh-kpi-value" id="kpi-collected">—</div>
+        <div class="fmh-kpi-sub" id="kpi-finance-sub">Kassa: — · Sof: —</div>
+      </article>
+
+      <article class="fmh-kpi">
+        <div class="fmh-kpi-label">
+          <span>Dori Ombori &amp; Xodimlar</span>
+          <i class="fas fa-boxes-stacked cmd-icon-warning"></i>
+        </div>
+        <div class="fmh-kpi-value" id="kpi-staff-total">— nafar</div>
+        <div class="fmh-kpi-sub" id="kpi-stock-sub">Kam qoldiq: — · Tugagan: —</div>
+      </article>
+    </section>
+
+    <!-- Role-Filtered Portal Launchpad -->
+    <section class="cmd-section" aria-labelledby="launchpad-heading">
+      <div class="cmd-section-head">
+        <h2 id="launchpad-heading" class="cmd-section-title">Bo'limlar va Ishchi Portallar</h2>
+        <span class="cmd-section-hint">Faqat lavozimingizga ruxsat etilgan modullar ko'rsatiladi</span>
+      </div>
+      <div class="cmd-launchpad-grid" id="cmd-launchpad-grid"></div>
+    </section>
+
+    <!-- Operational Live Snapshots (2-Column) -->
+    <section class="cmd-two-col">
+      <!-- Buildings Live Occupancy -->
+      <article class="fmh-card">
+        <div class="fmh-card-head">
+          <h2 class="fmh-card-title"><i class="fas fa-hospital"></i> Binolar Bo'yicha O'rinlar</h2>
+          <a href="/building_management.html" class="fmh-btn fmh-btn-sm">Palatalar xaritasi <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="fmh-card-body" id="cmd-buildings-body">
+          <p class="cmd-muted">Yuklanmoqda...</p>
+        </div>
+      </article>
+
+      <!-- Today's 24/7 Duty Brigade -->
+      <article class="fmh-card">
+        <div class="fmh-card-head">
+          <h2 class="fmh-card-title"><i class="fas fa-calendar-check"></i> Bugungi 24/7 Navbatchilar</h2>
+          <a href="/duty_schedule.html" class="fmh-btn fmh-btn-sm">To'liq jadval <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="fmh-card-body" id="cmd-duty-body">
+          <p class="cmd-muted">Yuklanmoqda...</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Admin Control Center (Visible only to Pricing/Admin/Superadmin roles) -->
+    <section class="fmh-card cmd-admin-section fmh-readonly-hidden" id="cmd-admin-panel" aria-labelledby="admin-panel-title">
+      <div class="fmh-card-head cmd-admin-head">
+        <h2 id="admin-panel-title" class="fmh-card-title"><i class="fas fa-shield-halved"></i> Tizim Boshqaruvi, Narxlar &amp; Audit</h2>
+        <div class="cmd-tabs" role="tablist">
+          <button type="button" class="cmd-tab active" role="tab" data-admin-tab="pricing" id="tab-btn-pricing">
+            <i class="fas fa-tags"></i> Narxlar va Tariflar
           </button>
-        </div>
-
-        <!-- Superadmin Command Center Button -->
-        <button type="button" id="btn-superadmin-control" class="btn-superadmin-gold" onclick="window.FMH_Super.openSuperadminPanel()" title="Superadmin Boshqaruv Markazi (Narxlar, Kadrlar, Xonalar, Foydalanuvchilar)">
-          <i class="fas fa-crown"></i>
-        </button>
-
-        <a href="medical_blank.html" class="btn-header-outline" style="border-color: #10b981; color: #10b981;" title="A4 Tibbiy Blanklar, Retseptlar va Ko'rik varaqlari">
-          <i class="fas fa-print"></i>
-        </a>
-
-        <button class="btn-header-primary" onclick="window.FMH_Super.openBookingModal()" title="Yangi Bemor Qabuli">
-          <i class="fas fa-plus-circle"></i> <span>Yangi Qabul</span>
-        </button>
-
-        <button id="super-theme-toggle-btn" class="btn-unified-theme-toggle" onclick="window.FMH_Super.toggleTheme()" title="Rejimni almashtirish (Day/Night)">
-          <i class="fas fa-sun"></i>
-        </button>
-
-        <a href="https://fayzmedical.uz" target="_blank" rel="noopener noreferrer" class="btn-header-outline" title="Rasmiy Veb-Saytga O'tish">
-          <i class="fas fa-external-link-alt"></i>
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <div class="super-app-layout">
-    
-    <!-- =========================================================================
-         SIDEBAR NAVIGATION: 10 DEPARTMENTS
-         ========================================================================= -->
-    <aside class="super-sidebar">
-      <ul class="super-nav-menu">
-        <li class="super-nav-section-title">ASOSIY BOSHQARUV</li>
-        
-        <li class="super-nav-item active" data-dept-target="executive" onclick="window.FMH_Super.switchDepartment('executive')">
-          <i class="fas fa-chart-line super-nav-icon"></i>
-          <span class="super-nav-text">1. Boshqaruv Markazi</span>
-          <span class="super-nav-badge badge-info">Live BI</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="facility" onclick="window.FMH_Super.switchDepartment('facility')">
-          <i class="fas fa-bed super-nav-icon"></i>
-          <span class="super-nav-text">2. Bino & 24 Karavot</span>
-          <span class="super-nav-badge badge-success">24 O'rin</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="accounting" onclick="window.FMH_Super.switchDepartment('accounting')">
-          <i class="fas fa-cash-register super-nav-icon"></i>
-          <span class="super-nav-text">3. Buxgalteriya & Kassa</span>
-          <span class="super-nav-badge badge-warning">POS</span>
-        </li>
-
-        <li class="super-nav-section-title">KLINIK BO'LIMLAR</li>
-
-        <li class="super-nav-item" data-dept-target="pharmacy" onclick="window.FMH_Super.switchDepartment('pharmacy')">
-          <i class="fas fa-pills super-nav-icon"></i>
-          <span class="super-nav-text">4. Farmakologiya</span>
-          <span class="super-nav-badge badge-purple">206 Dori</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="reception" onclick="window.FMH_Super.switchDepartment('reception')">
-          <i class="fas fa-user-plus super-nav-icon"></i>
-          <span class="super-nav-text">5. Qabulxona & Resepshn</span>
-          <span class="super-nav-badge badge-info">Triaj</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="doctors" onclick="window.FMH_Super.switchDepartment('doctors')">
-          <i class="fas fa-user-md super-nav-icon"></i>
-          <span class="super-nav-text">6. Shifokorlar & EMR</span>
-          <span class="super-nav-badge badge-success">Konsultatsiya</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="nursery" onclick="window.FMH_Super.switchDepartment('nursery')">
-          <i class="fas fa-syringe super-nav-icon"></i>
-          <span class="super-nav-text">7. Hamshiralar Posti</span>
-          <span class="super-nav-badge badge-danger">Muolajalar</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="kitchen" onclick="window.FMH_Super.switchDepartment('kitchen')">
-          <i class="fas fa-utensils super-nav-icon"></i>
-          <span class="super-nav-text">8. Parhez & Oshxona</span>
-          <span class="super-nav-badge badge-warning">Taomnoma</span>
-        </li>
-
-        <li class="super-nav-section-title">ADMINISTRATSIYA</li>
-
-        <li class="super-nav-item" data-dept-target="hr" onclick="window.FMH_Super.switchDepartment('hr')">
-          <i class="fas fa-user-clock super-nav-icon"></i>
-          <span class="super-nav-text">9. Kadrlar & Smenalar</span>
-          <span class="super-nav-badge badge-info">24/7</span>
-        </li>
-
-        <li class="super-nav-item" data-dept-target="crm" onclick="window.FMH_Super.switchDepartment('crm')">
-          <i class="fas fa-address-book super-nav-icon"></i>
-          <span class="super-nav-text">10. Bemorlar CRM</span>
-          <span class="super-nav-badge badge-purple">Arxiv</span>
-        </li>
-
-        <li class="super-nav-section-title" style="margin-top: 10px;">ALOHIDA TIZIMLARGA HAVOLALAR</li>
-        <li style="padding: 0 0.65rem; display: flex; flex-direction: column; gap: 6px;">
-          <a href="building_management.html" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none;">
-            <i class="fas fa-bed" style="color: var(--primary);"></i> 🏨 Statsionar (24 Karavot)
-          </a>
-          <a href="accounting.html" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none;">
-            <i class="fas fa-coins" style="color: var(--emerald);"></i> 💳 Buxgalteriya & Kassa
-          </a>
-          <a href="hr.html" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none;">
-            <i class="fas fa-users-cog" style="color: var(--indigo);"></i> 👥 HR & Kadrlar Portali
-          </a>
-          <a href="reception.html" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none;">
-            <i class="fas fa-concierge-bell" style="color: #2dd4bf;"></i> 📋 Qabulxona & Triaj
-          </a>
-          <a href="crm.html" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none; border-color: rgba(244, 63, 94, 0.4);">
-            <i class="fas fa-address-book" style="color: #f43f5e;"></i> 📂 Bemorlar CRM Portali
-          </a>
-          <a href="https://fayzmedical.uz" target="_blank" rel="noopener noreferrer" class="btn-super btn-super-outline" style="font-size: 0.75rem; justify-content: flex-start; text-decoration: none;">
-            <i class="fas fa-external-link-alt" style="color: var(--purple);"></i> 🌐 Rasmiy Veb-Sayt
-          </a>
-        </li>
-      </ul>
-
-      <div class="super-sidebar-footer">
-        <div class="super-user-pill">
-          <div class="super-avatar">FM</div>
-          <div class="super-user-info">
-            <div class="super-user-name">Bosh Administrator</div>
-            <div class="super-user-role">Super-Admin Ruxsati</div>
-          </div>
-          <a href="superpage.html" style="color: var(--text-dim); text-decoration: none;" title="Boshqaruv Markazi"><i class="fas fa-home"></i></a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- =========================================================================
-         MAIN CONTENT AREA
-         ========================================================================= -->
-    <main class="super-main-content">
-      
-      <!-- Department Subbar (Title, Live Clock, Search & Kassa shortcut) -->
-      <div class="super-subbar" style="display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.75rem; border-bottom: 1px solid var(--border-color); background: var(--topbar-bg); backdrop-filter: blur(12px);">
-        <div class="super-topbar-left">
-          <h1 class="super-page-title" id="super-current-dept-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.65rem;">
-            <i class="fas fa-chart-line" style="color: var(--primary);"></i> 📊 Boshqaruv Markazi & BI Analitika
-          </h1>
-          <div class="super-live-time">
-            <span class="live-pulse-dot"></span>
-            <span id="super-clock">Yuklanmoqda...</span>
-          </div>
-        </div>
-
-        <div class="super-toolbar-actions" style="display: flex; align-items: center; gap: 0.75rem;">
-          <div class="super-search-box" style="position: relative; display: flex; align-items: center;">
-            <i class="fas fa-search super-search-icon" style="position: absolute; left: 10px; color: var(--text-muted); font-size: 0.8rem;"></i>
-            <input type="text" id="super-global-search" class="super-search-input" placeholder="Bemor, dori, xona, kod..." style="padding: 6px 10px 6px 28px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-primary); font-size: 0.8rem; width: 240px;">
-          </div>
-
-          <button class="btn-super btn-super-success" onclick="window.FMH_Super.openPaymentModal()" style="padding: 6px 12px; font-size: 0.78rem;">
-            <i class="fas fa-coins"></i> Kassa To'lovi
+          <button type="button" class="cmd-tab fmh-readonly-hidden" role="tab" data-admin-tab="users" id="tab-btn-users">
+            <i class="fas fa-users-gear"></i> Foydalanuvchilar
+          </button>
+          <button type="button" class="cmd-tab fmh-readonly-hidden" role="tab" data-admin-tab="audit" id="tab-btn-audit">
+            <i class="fas fa-clipboard-list"></i> Audit Jurnali
           </button>
         </div>
       </div>
 
-      <!-- Department Views Container -->
-      <div class="super-view-container">
-
-        <!-- =====================================================================
-             1. EXECUTIVE BI DASHBOARD
-             ===================================================================== -->
-        <section id="dept-executive" class="super-dept-section active">
-          <!-- Situational Executive Header -->
-          <div class="exec-situational-header">
-            <div class="exec-header-left">
-              <span class="exec-badge-pill"><span class="live-pulse-dot" style="margin: 0;"></span> Yagona Situatsion Markaz & BI Analitika</span>
-              <h2 class="exec-header-title">Fayz Medical House — Asosiy Boshqaruv Paneli</h2>
-              <p class="exec-header-subtitle">Klinikaning real vaqtdagi moliyaviy oqimi, kassa qoldig'i, statsionar bandligi, xodimlar shtati va dori vositalari monitoringi</p>
-            </div>
-            <div class="exec-header-actions">
-              <div style="display: flex; gap: 4px; background: rgba(0,0,0,0.25); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
-                <button type="button" class="exec-btn-period active" onclick="window.FMH_Super.setPeriodFilter('all', this)">Barchasi</button>
-                <button type="button" class="exec-btn-period" onclick="window.FMH_Super.setPeriodFilter('month', this)">Shu oy</button>
-                <button type="button" class="exec-btn-period" onclick="window.FMH_Super.setPeriodFilter('week', this)">Shu hafta</button>
-                <button type="button" class="exec-btn-period" onclick="window.FMH_Super.setPeriodFilter('today', this)">Bugun</button>
+      <div class="fmh-card-body">
+        <!-- Tab 1: Pricing & Tariffs -->
+        <div class="cmd-tab-pane active" id="admin-tab-pricing" role="tabpanel">
+          <form id="pricing-settings-form" class="cmd-pricing-form">
+            <div class="cmd-form-grid">
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-standard-shared">Statsionar — 1 karavot / kun (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-standard-shared" class="fmh-input tabular-nums" required>
               </div>
-              <button class="btn-super btn-super-outline" onclick="window.FMH_Super.refreshDashboard()" title="Ma'lumotlarni yangilash">
-                <i class="fas fa-sync-alt" id="exec-refresh-icon"></i> Yangilash
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-vip-solo">Statsionar — Butun xona VIP / kun (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-vip-solo" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-daycare">Kunlik statsionar / kun (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-daycare" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-ambulator-1">Ambulator 1-daraja / kun (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-ambulator-1" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-ambulator-2">Ambulator 2-daraja / kun (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-ambulator-2" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-consultation">Shifokor konsultatsiyasi (so'm)</label>
+                <input type="number" min="0" step="1000" id="price-consultation" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-duty-doctor-night">Navbatchilik: Shifokor (tungi)</label>
+                <input type="number" min="0" step="1000" id="price-duty-doctor-night" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-duty-nurse-24h">Navbatchilik: Hamshira (24 soat)</label>
+                <input type="number" min="0" step="1000" id="price-duty-nurse-24h" class="fmh-input tabular-nums" required>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="price-duty-sanitar-24h">Navbatchilik: Sanitarka (24 soat)</label>
+                <input type="number" min="0" step="1000" id="price-duty-sanitar-24h" class="fmh-input tabular-nums" required>
+              </div>
+            </div>
+
+            <div class="cmd-form-actions">
+              <button type="submit" class="fmh-btn fmh-btn-primary" id="btn-save-pricing">
+                <i class="fas fa-floppy-disk"></i> Tariflarni Saqlash
               </button>
-              <button class="btn-super btn-super-primary" onclick="window.FMH_Super.openBookingModal()">
-                <i class="fas fa-user-plus"></i> Yangi Qabul
-              </button>
-              <button class="btn-super btn-super-success" onclick="window.FMH_Super.openPaymentModal()">
-                <i class="fas fa-coins"></i> Kassa To'lovi
+              <button type="button" class="fmh-btn" id="btn-open-add-service">
+                <i class="fas fa-plus"></i> Qo'shimcha Xizmat Qo'shish
               </button>
             </div>
-          </div>
-
-          <!-- =================================================================
-               YAGONA REAL-VAQTDAGI OPERATSION TELEMETRIYA & STATISTIKALAR KETMA-KETLIGI
-               Cross-Department Real-Time Telemetry & Operations Sequence
-               ================================================================= -->
-          <div class="exec-telemetry-panel">
-            <div class="telemetry-panel-top">
-              <div class="telemetry-panel-title">
-                <span class="live-pulse-dot" style="background: #10b981; margin: 0;"></span>
-                <i class="fas fa-stream" style="color: var(--primary);"></i>
-                <span>Real Vaqtdagi Klinika Telemetriyasi & Bo'limlar Statistikasi</span>
-              </div>
-              <div class="telemetry-panel-legend">
-                <span class="telemetry-legend-item"><span class="legend-dot" style="background: #10b981;"></span> Jonli (24/7 Real-Time)</span>
-                <span class="telemetry-legend-item"><i class="fas fa-shield-halved" style="color: #6366f1;"></i> FMH Unified Hub</span>
-              </div>
-            </div>
-
-            <!-- Ketma-ketlikdagi 6 ta asosiy bo'lim klasteri -->
-            <div class="telemetry-groups-flow">
-
-              <!-- 1. QABUL & TRIAJ -->
-              <div class="telemetry-cluster dept-reception" onclick="window.FMH_Super.switchDepartment('reception')" title="Qabulxona bo'limiga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-concierge-bell"></i>
-                  <span>1. Qabul & Triaj</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-emerald" title="Ayni vaqtdagi real bo'sh karavotlar">
-                    <i class="fas fa-bed"></i>
-                    <span class="lbl">Real Bo'sh:</span>
-                    <strong class="val" id="exec-chip-beds-available">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-sky" title="Bugungi qabullar va yozilganlar">
-                    <i class="fas fa-calendar-check"></i>
-                    <span class="lbl">Bugun:</span>
-                    <strong class="val" id="exec-chip-today-apts">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-amber" title="Yangi qo'ng'iroqlar va murojaatlar">
-                    <i class="fas fa-phone-alt"></i>
-                    <span class="lbl">Yangi lid:</span>
-                    <strong class="val" id="exec-chip-new-calls">—</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 2. STATSIONAR & BEMORLAR -->
-              <div class="telemetry-cluster dept-crm" onclick="window.FMH_Super.switchDepartment('crm')" title="Bemorlar CRM ga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-hospital-user"></i>
-                  <span>2. Statsionar & Bemorlar</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-cyan" title="Statsionarda davolanayotgan bemorlar">
-                    <i class="fas fa-procedures"></i>
-                    <span class="lbl">Yotgan:</span>
-                    <strong class="val" id="exec-chip-stay-pts">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-indigo" title="Davolanib chiqqan (ruxsat berilgan) bemorlar">
-                    <i class="fas fa-user-check"></i>
-                    <span class="lbl">Chiqarilgan:</span>
-                    <strong class="val" id="exec-chip-discharged-pts">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-blue" title="Jami ro'yxatdagi bemorlar">
-                    <i class="fas fa-users"></i>
-                    <span class="lbl">Jami:</span>
-                    <strong class="val" id="exec-chip-total-pts">—</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 3. SHIFOKOR POSTI -->
-              <div class="telemetry-cluster dept-doctor" onclick="window.FMH_Super.switchDepartment('doctor')" title="Shifokor postiga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-user-md"></i>
-                  <span>3. Shifokor Posti</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-emerald" title="Jami faol dori-darmon tayinlovlari">
-                    <i class="fas fa-pills"></i>
-                    <span class="lbl">Faol Retseptlar:</span>
-                    <strong class="val" id="exec-chip-rx-count">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-rose" title="Dori allergiyasi qayd etilgan bemorlar">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    <span class="lbl">Allergik Nazorat:</span>
-                    <strong class="val" id="exec-chip-allergy-count">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-sky" title="Faol shifokorlar">
-                    <i class="fas fa-stethoscope"></i>
-                    <span class="lbl">Shifokorlar:</span>
-                    <strong class="val" id="exec-chip-docs-count">—</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 4. HAMSHIRA & MUOLAJA -->
-              <div class="telemetry-cluster dept-nursery" onclick="window.FMH_Super.switchDepartment('nursery')" title="Hamshira postiga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-syringe"></i>
-                  <span>4. Hamshira & Muolaja</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-sky" title="Bugun rejadagi dozalar">
-                    <i class="fas fa-list-check"></i>
-                    <span class="lbl">Rejada:</span>
-                    <strong class="val" id="exec-chip-planned">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-emerald" title="Berilgan dozalar">
-                    <i class="fas fa-circle-check"></i>
-                    <span class="lbl">Berilgan:</span>
-                    <strong class="val" id="exec-chip-given">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-amber" title="Kutilayotgan dozalar">
-                    <i class="fas fa-clock"></i>
-                    <span class="lbl">Kutilmoqda:</span>
-                    <strong class="val" id="exec-chip-pending">—</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 5. KASSA & TO'LOVLAR -->
-              <div class="telemetry-cluster dept-kassa" onclick="window.FMH_Super.switchDepartment('accounting')" title="Buxgalteriya va Kassaga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-cash-register"></i>
-                  <span>5. Kassa & To'lovlar</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-emerald" title="Kassadagi naqd pul qoldig'i">
-                    <i class="fas fa-money-bill-wave"></i>
-                    <span class="lbl">Naqd:</span>
-                    <strong class="val" id="exec-chip-cash-val">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-sky" title="Terminal (Uzcard/Humo) tushumlari">
-                    <i class="fas fa-credit-card"></i>
-                    <span class="lbl">Terminal:</span>
-                    <strong class="val" id="exec-chip-terminal-val">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-purple" title="Click / Payme / Online tushumlar">
-                    <i class="fas fa-mobile-alt"></i>
-                    <span class="lbl">Online:</span>
-                    <strong class="val" id="exec-chip-online-val">—</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 6. KADRLAR & SMENA -->
-              <div class="telemetry-cluster dept-hr" onclick="window.FMH_Super.switchDepartment('hr')" title="HR va Kadrlar bo'limiga o'tish">
-                <div class="telemetry-cluster-head">
-                  <i class="fas fa-users-cog"></i>
-                  <span>6. Kadrlar & Smena</span>
-                </div>
-                <div class="telemetry-chips-row">
-                  <div class="telemetry-chip chip-indigo" title="Klinikadagi jami xodimlar shtati">
-                    <i class="fas fa-user-md"></i>
-                    <span class="lbl">Xodimlar:</span>
-                    <strong class="val" id="exec-chip-staff-count">—</strong>
-                  </div>
-                  <div class="telemetry-chip chip-teal" title="Bugun smenada / ishda bo'lganlar">
-                    <i class="fas fa-user-clock"></i>
-                    <span class="lbl">Ishda:</span>
-                    <strong class="val" id="exec-chip-duty-count">—</strong>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
-          <!-- 6 Strategic Hospital KPIs -->
-          <div class="exec-kpi-grid-6">
-            <!-- 1. Gross Revenue -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Jami Tushum (Kirim)</span>
-                <div class="exec-kpi-icon" style="background: var(--success-bg); color: var(--success);"><i class="fas fa-coins"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-gross-revenue" style="color: var(--success);">—</div>
-              <div class="exec-kpi-subtext">Hisoblangan: <span id="exec-billed-revenue" style="font-weight: 700; color: var(--text-primary);">—</span></div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" id="exec-collection-progress" style="width: 33%; background: var(--success);"></div></div>
-            </div>
-
-            <!-- 2. Cash in Hand -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Kassadagi Naqd Pul</span>
-                <div class="exec-kpi-icon" style="background: rgba(13, 148, 136, 0.15); color: #2dd4bf;"><i class="fas fa-cash-register"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-cash-in-hand" style="color: #2dd4bf;">—</div>
-              <div class="exec-kpi-subtext">Naqd: <span id="exec-cash-income">—</span> • Chiqim: <span id="exec-cash-expense">—</span></div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" style="width: 93%; background: #2dd4bf;"></div></div>
-            </div>
-
-            <!-- 3. Expenses -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Chiqim & Xarajat</span>
-                <div class="exec-kpi-icon" style="background: var(--danger-bg); color: var(--danger);"><i class="fas fa-arrow-trend-down"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-total-expenses" style="color: var(--danger);">—</div>
-              <div class="exec-kpi-subtext">Dori xaridi, maosh va xo'jalik</div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" style="width: 15%; background: var(--danger);"></div></div>
-            </div>
-
-            <!-- 4. Net Profit & Margin -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Sof Foyda</span>
-                <div class="exec-kpi-icon" style="background: var(--purple-bg); color: var(--purple);"><i class="fas fa-wallet"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-net-profit" style="color: var(--purple);">—</div>
-              <div class="exec-kpi-subtext">Rentabellik: <strong id="exec-profit-margin" style="color: var(--success);">0%</strong> (Sof qoldiq)</div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" style="width: 96%; background: var(--purple);"></div></div>
-            </div>
-
-            <!-- 5. Bed Occupancy -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Statsionar Bandligi</span>
-                <div class="exec-kpi-icon" style="background: var(--primary-bg); color: var(--primary);"><i class="fas fa-bed"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-occupied-beds">—</div>
-              <div class="exec-kpi-subtext">Bo'sh joylar: <strong id="exec-available-beds" style="color: var(--success);">—</strong> (<span id="exec-occupancy-rate">—</span>)</div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" id="exec-bed-progress" style="width: 12.5%; background: var(--primary);"></div></div>
-            </div>
-
-            <!-- 6. Staff & Payroll -->
-            <div class="exec-kpi-card">
-              <div class="exec-kpi-top">
-                <span class="exec-kpi-label">Xodimlar & Oylik</span>
-                <div class="exec-kpi-icon" style="background: var(--warning-bg); color: var(--warning);"><i class="fas fa-users-cog"></i></div>
-              </div>
-              <div class="exec-kpi-val" id="exec-total-staff">—</div>
-              <div class="exec-kpi-subtext">Oylik fondi: <span id="exec-payroll-fund" style="font-weight: 700; color: var(--heading-color);">—</span></div>
-              <div class="exec-kpi-bar"><div class="exec-kpi-bar-fill" style="width: 100%; background: var(--warning);"></div></div>
-            </div>
-          </div>
-
-          <!-- Row 1: Financial Dynamics & Payment Method Breakdown -->
-          <div class="exec-grid-2col">
-            <!-- Left: Financial Trend Chart -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-chart-line" style="color: var(--primary);"></i> Moliyaviy Oqim Dinamikasi (Kirim, Chiqim va Sof Foyda)
-                </div>
-                <div style="font-size: 0.76rem; color: var(--text-dim); display: flex; gap: 12px; align-items: center;">
-                  <span><i class="fas fa-square" style="color: #10b981;"></i> Kirim</span>
-                  <span><i class="fas fa-square" style="color: #f43f5e;"></i> Chiqim</span>
-                  <span><i class="fas fa-square" style="color: #a855f7;"></i> Sof Foyda</span>
-                </div>
-              </div>
-              <div class="exec-card-body">
-                <div style="height: 250px; position: relative;">
-                  <canvas id="super-financial-trend-chart"></canvas>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: 0.78rem;">
-                  <div>
-                    <span style="color: var(--text-dim);">Qarzdorlik (Nasiya balansi):</span>
-                    <strong id="exec-debt-balance" style="color: var(--danger); margin-left: 4px;">—</strong>
-                  </div>
-                  <div style="display: flex; gap: 8px;">
-                    <button type="button" class="btn-super btn-super-outline" style="padding: 4px 10px; font-size: 0.72rem;" onclick="window.FMH_Super.switchDepartment('accounting')">
-                      <i class="fas fa-calculator"></i> Buxgalteriya Kassa Jurnali &rarr;
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Payment Methods Donut Chart -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-pie-chart" style="color: #2dd4bf;"></i> To'lov Turlari & Kassa
-                </div>
-                <span class="pill-status pill-available" style="font-size: 0.68rem;">Real-time</span>
-              </div>
-              <div class="exec-card-body" style="display: flex; flex-direction: column; justify-content: space-between;">
-                <div style="height: 180px; position: relative;">
-                  <canvas id="super-payments-donut-chart"></canvas>
-                </div>
-                <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 0.76rem;">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span><i class="fas fa-circle" style="color: #10b981; font-size: 0.6rem;"></i> Naqd Pul (Kassa):</span>
-                    <strong id="exec-donut-cash" style="color: var(--heading-color);">—</strong>
-                  </div>
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span><i class="fas fa-circle" style="color: #38bdf8; font-size: 0.6rem;"></i> Bank Terminali:</span>
-                    <strong id="exec-donut-terminal" style="color: var(--heading-color);">—</strong>
-                  </div>
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span><i class="fas fa-circle" style="color: #a855f7; font-size: 0.6rem;"></i> Click / Payme / O'tkazma:</span>
-                    <strong id="exec-donut-online" style="color: var(--heading-color);">—</strong>
-                  </div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-                    <span><i class="fas fa-circle" style="color: #f43f5e; font-size: 0.6rem;"></i> Nasiya (Bemorlar qarzi):</span>
-                    <strong id="exec-donut-debt" style="color: var(--danger);">—</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2: Statsionar, Binolar & Palatalar Monitoringi -->
-          <div class="exec-card" style="margin-bottom: 1.5rem;">
-            <div class="exec-card-header">
-              <div class="exec-card-title">
-                <i class="fas fa-bed" style="color: var(--primary);"></i> 24 ta Statsionar Karavotlar & Binolar Holati
-              </div>
-              <div style="display: flex; align-items: center; gap: 10px; font-size: 0.75rem;">
-                <span class="pill-status pill-available"><span id="exec-bld-available">20</span> Bo'sh</span>
-                <span class="pill-status pill-occupied"><span id="exec-bld-occupied">3</span> Band</span>
-                <span class="pill-status pill-reserved"><span id="exec-bld-reserved">1</span> Bron</span>
-                <button class="btn-super btn-super-outline" style="padding: 4px 10px; font-size: 0.72rem;" onclick="window.FMH_Super.switchDepartment('facility')">
-                  Interaktiv Xaritasiga o'tish &rarr;
-                </button>
-              </div>
-            </div>
-            <div class="exec-card-body">
-              <div class="exec-buildings-grid" id="exec-building-beds-container">
-                <div style="text-align: center; color: var(--text-muted); padding: 20px;">Palatalar ma'lumoti yuklanmoqda...</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 3: 4 Clinical & Operational Metric Cards -->
-          <div class="exec-strip-4">
-            <!-- 1. Bemorlar CRM -->
-            <div class="exec-strip-card" onclick="window.FMH_Super.switchDepartment('crm')" style="cursor: pointer;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Bemorlar CRM & Triaj</span>
-                  <i class="fas fa-address-book" style="color: var(--purple);"></i>
-                </div>
-                <div style="font-size: 1.35rem; font-weight: 800; color: var(--heading-color);" id="exec-total-crm-patients">10 Bemor</div>
-                <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
-                  Statsionarda yotgan: <strong id="exec-active-inpatients" style="color: var(--primary);">—</strong>
-                </div>
-              </div>
-              <div style="font-size: 0.72rem; color: var(--purple); font-weight: 700; margin-top: 10px; display: flex; justify-content: space-between;">
-                <span>Kartoteka arxiviga o'tish</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-
-            <!-- 2. Shifokorlar & EMR -->
-            <div class="exec-strip-card" onclick="window.FMH_Super.switchDepartment('doctors')" style="cursor: pointer;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Shifokorlar & EMR</span>
-                  <i class="fas fa-user-md" style="color: var(--success);"></i>
-                </div>
-                <div style="font-size: 1.35rem; font-weight: 800; color: var(--heading-color);" id="exec-active-doctors">3 Shifokor</div>
-                <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
-                  Faol davolash retseptlari: <strong id="exec-active-prescriptions" style="color: var(--success);">—</strong>
-                </div>
-              </div>
-              <div style="font-size: 0.72rem; color: var(--success); font-weight: 700; margin-top: 10px; display: flex; justify-content: space-between;">
-                <span>Konsultatsiyalar va EMR</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-
-            <!-- 3. Hamshiralar & Vitals -->
-            <div class="exec-strip-card" onclick="window.FMH_Super.switchDepartment('nursery')" style="cursor: pointer;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Hamshiralar & Vitals</span>
-                  <i class="fas fa-syringe" style="color: var(--danger);"></i>
-                </div>
-                <div style="font-size: 1.35rem; font-weight: 800; color: var(--heading-color);" id="exec-active-nurses">6 Hamshira</div>
-                <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
-                  24/7 post monitoringi & inyeksiyalar
-                </div>
-              </div>
-              <div style="font-size: 0.72rem; color: var(--danger); font-weight: 700; margin-top: 10px; display: flex; justify-content: space-between;">
-                <span>Hamshiralar postiga o'tish</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-
-            <!-- 4. Oshxona & Parhez -->
-            <div class="exec-strip-card" onclick="window.FMH_Super.switchDepartment('kitchen')" style="cursor: pointer;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Parhez & Oshxona</span>
-                  <i class="fas fa-utensils" style="color: var(--warning);"></i>
-                </div>
-                <div style="font-size: 1.35rem; font-weight: 800; color: var(--heading-color);" id="exec-kitchen-meals">—</div>
-                <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 4px;">
-                  Stol №5 (Detoksikatsiya / Jigar)
-                </div>
-              </div>
-              <div style="font-size: 0.72rem; color: var(--warning); font-weight: 700; margin-top: 10px; display: flex; justify-content: space-between;">
-                <span>Taomnomani ko'rish</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 4: Omborxona / Dorilar va Xodimlar Shtat Maoshi -->
-          <div class="exec-grid-2col" style="grid-template-columns: 1fr 1fr; margin-bottom: 1.5rem;">
-            <!-- Left: Dorixona & Omborxona -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-pills" style="color: var(--warning);"></i> Dori Vositalari & Omborxona Zaxirasi
-                </div>
-                <button class="btn-super btn-super-outline" style="padding: 2px 8px; font-size: 0.72rem;" onclick="window.FMH_Super.switchDepartment('pharmacy')">
-                  Dorixona &rarr;
-                </button>
-              </div>
-              <div class="exec-card-body">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;">
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">JAMI DORILAR</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--heading-color);" id="exec-wh-total">294 ta</div>
-                    <div style="font-size: 0.68rem; color: var(--primary);">88 Klinika formulari</div>
-                  </div>
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">KAM QOLGAN</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--success);" id="exec-wh-low">0 ta</div>
-                    <div style="font-size: 0.68rem; color: var(--success);">Zaxira yetarli</div>
-                  </div>
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">TUGAGAN</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--text-muted);" id="exec-wh-out">0 ta</div>
-                    <div style="font-size: 0.68rem; color: var(--text-dim);">Taqchillik yo'q</div>
-                  </div>
-                </div>
-                <div style="font-size: 0.75rem; color: var(--text-dim); display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.08); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.2);">
-                  <i class="fas fa-check-circle" style="color: var(--success);"></i> Ombor me'yorda: statsionar va reabilitatsiya uchun dori vositalari to'liq ta'minlangan.
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Kadrlar va Oylik Fondi -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-users-cog" style="color: var(--primary);"></i> Xodimlar Shtati & 24/7 Smenalar
-                </div>
-                <button class="btn-super btn-super-outline" style="padding: 2px 8px; font-size: 0.72rem;" onclick="window.FMH_Super.switchDepartment('hr')">
-                  Kadrlar &rarr;
-                </button>
-              </div>
-              <div class="exec-card-body">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;">
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">JAMI XODIMLAR</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--heading-color);" id="exec-hr-total">16 nafar</div>
-                    <div style="font-size: 0.68rem; color: var(--primary);">Barchasi faol</div>
-                  </div>
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">OYLIK FONDI</div>
-                    <div style="font-size: 1.05rem; font-weight: 800; color: var(--warning);" id="exec-hr-payroll">102.8 mln</div>
-                    <div style="font-size: 0.68rem; color: var(--text-dim);">Shtat maoshi</div>
-                  </div>
-                  <div style="background: rgba(0,0,0,0.15); padding: 10px; border-radius: 6px; border: 1px solid var(--border-subtle); text-align: center;">
-                    <div style="font-size: 0.7rem; color: var(--text-dim);">24/7 SMENADA</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--success);" id="exec-hr-duty">Navbatchilik</div>
-                    <div style="font-size: 0.68rem; color: var(--success);">Shifokor & Hamshira</div>
-                  </div>
-                </div>
-                <div style="font-size: 0.75rem; color: var(--text-dim); display: flex; align-items: center; gap: 6px; background: rgba(56, 189, 248, 0.08); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.2);">
-                  <i class="fas fa-shield-alt" style="color: var(--primary);"></i> 24/7 rejim: Navbatchi narkolog, reanimatolog va sanitarka xodimlari posti uzluksiz ishlamoqda.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 5: So'nggi Moliyaviy Operatsiyalar & Jonli Lenta -->
-          <div class="exec-grid-2col" style="margin-bottom: 1.75rem;">
-            <!-- Left: So'nggi Kassa Operatsiyalari Jadvali -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-receipt" style="color: #2dd4bf;"></i> So'nggi Kassa va Moliyaviy Harakatlar
-                </div>
-                <button class="btn-super btn-super-outline" style="padding: 2px 8px; font-size: 0.72rem;" onclick="window.FMH_Super.switchDepartment('accounting')">
-                  Barcha Tranzaksiyalar &rarr;
-                </button>
-              </div>
-              <div class="exec-card-body" style="padding: 0;">
-                <div style="overflow-x: auto;">
-                  <table class="exec-table">
-                    <thead>
-                      <tr>
-                        <th>Sana / Vaqt</th>
-                        <th>Turi</th>
-                        <th>Maqsad / Bemor</th>
-                        <th>Summa</th>
-                        <th>To'lov Usuli</th>
-                        <th>Kassir</th>
-                      </tr>
-                    </thead>
-                    <tbody id="super-recent-transactions-tbody">
-                      <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Tranzaksiyalar yuklanmoqda...</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Jonli Operatsion Oqim -->
-            <div class="exec-card">
-              <div class="exec-card-header">
-                <div class="exec-card-title">
-                  <i class="fas fa-bolt" style="color: var(--warning);"></i> Jonli Operatsion Oqim (Clinical Feed)
-                </div>
-                <span style="font-size: 0.72rem; color: var(--success);"><i class="fas fa-circle" style="font-size: 0.5rem;"></i> Tizim Faol</span>
-              </div>
-              <div class="exec-card-body" style="padding: 0.8rem 1rem;">
-                <div class="feed-list" id="super-live-feed" style="max-height: 280px; overflow-y: auto;">
-                  <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.82rem;">
-                    <i class="fas fa-inbox" style="font-size: 1.5rem; margin-bottom: 6px; opacity: 0.4; display: block;"></i>
-                    Jonli jarayonlar yuklanmoqda...
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 9 Department Quick Jump Cards -->
-
-          <div class="dept-hub-grid">
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('facility')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">🏨 2. Bino & 14 Karavot</div>
-
-                  <div class="dept-hub-desc">1 va 2-qavat palatalari, 10 kunlik standart kurs, Gantt jadvali</div>
-
-                </div>
-
-                <i class="fas fa-bed" style="color: var(--primary); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">14 ta To'shak</span>
-
-                <div style="display: flex; gap: 8px; align-items: center;">
-
-                  <a href="building_management.html" style="color: var(--text-muted); font-size: 0.72rem; text-decoration: underline;" onclick="event.stopPropagation()">[Alohida CAD &rarr;]</a>
-
-                  <span style="color: var(--primary); font-size: 0.78rem; font-weight: 700;">O'tish &rarr;</span>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('accounting')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">💳 3. Buxgalteriya & Kassa</div>
-
-                  <div class="dept-hub-desc">Statsionar hisob-kitob, kirim/chiqim, shifokorlar bonusi, kvitansiya</div>
-
-                </div>
-
-                <i class="fas fa-cash-register" style="color: var(--success); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">POS Terminal</span>
-
-                <div style="display: flex; gap: 8px; align-items: center;">
-
-                  <a href="accounting.html" style="color: var(--text-muted); font-size: 0.72rem; text-decoration: underline;" onclick="event.stopPropagation()">[Alohida Kassa &rarr;]</a>
-
-                  <span style="color: var(--success); font-size: 0.78rem; font-weight: 700;">O'tish &rarr;</span>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('pharmacy')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">💊 4. Farmakologiya</div>
-
-                  <div class="dept-hub-desc">294 ta dori (88 rasmiy klinika formulari), dozalar, retsept biriktirish</div>
-
-                </div>
-
-                <i class="fas fa-pills" style="color: var(--purple); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">294 Dori (88 Klinika)</span>
-
-                <span style="color: var(--purple); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('reception')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">📋 5. Qabulxona & Resepshn</div>
-
-                  <div class="dept-hub-desc">Bemorlarni qabul qilish, FMH kodlari berish, navbatlar triaji</div>
-
-                </div>
-
-                <i class="fas fa-user-plus" style="color: var(--primary); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">Triaj & Qabul</span>
-
-                <span style="color: var(--primary); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('doctors')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">🩺 6. Shifokorlar & EMR</div>
-
-                  <div class="dept-hub-desc">Bosh narkolog, psixiatr, toksikolog va reabilitolog konsultatsiyalari</div>
-
-                </div>
-
-                <i class="fas fa-user-md" style="color: var(--success); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">4 ta Shifokor</span>
-
-                <span style="color: var(--success); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('nursery')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">💉 7. Hamshiralar Posti</div>
-
-                  <div class="dept-hub-desc">Kapelnitsalar, inyeksiyalar, qon bosimi, puls va harorat monitoringi</div>
-
-                </div>
-
-                <i class="fas fa-syringe" style="color: var(--danger); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">Vitals Nazorati</span>
-
-                <span style="color: var(--danger); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('kitchen')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">🍲 8. Parhez & Oshxona</div>
-
-                  <div class="dept-hub-desc">Detoksikatsiya parhez taomnomasi va 24 karavotga 3 mahal ovqat</div>
-
-                </div>
-
-                <i class="fas fa-utensils" style="color: var(--warning); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">Stol №5 Parhez</span>
-
-                <span style="color: var(--warning); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('hr')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">👥 9. Kadrlar & Smenalar</div>
-
-                  <div class="dept-hub-desc">24/7 shifokorlar va navbatchi hamshiralar ish grafigi</div>
-
-                </div>
-
-                <i class="fas fa-user-clock" style="color: var(--primary); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">24/7 Navbatchilik</span>
-
-                <span style="color: var(--primary); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-
-
-            <div class="dept-hub-card" onclick="window.FMH_Super.switchDepartment('crm')">
-
-              <div class="dept-hub-top">
-
-                <div>
-
-                  <div class="dept-hub-title">📂 10. Bemorlar CRM</div>
-
-                  <div class="dept-hub-desc">To'liq kasallik tarixi, davolanish kurslari va anonim qaydnomalar</div>
-
-                </div>
-
-                <i class="fas fa-address-book" style="color: var(--purple); font-size: 1.4rem;"></i>
-
-              </div>
-
-              <div class="dept-hub-bottom">
-
-                <span class="dept-hub-stat">EMR Arxiv</span>
-
-                <span style="color: var(--purple); font-size: 0.78rem;">O'tish &rarr;</span>
-
-              </div>
-
-            </div>
-
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             2. BUILDING & 14 INPATIENT BEDS
-             ===================================================================== -->
-        <section id="dept-facility" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-bed" style="color: #38bdf8;"></i> 24 ta Statsionar Karavotlar Holati (1-Bino va 2-Bino)</div>
-              <div style="display: flex; gap: 8px;">
-                <button class="btn-super btn-super-primary" onclick="window.FMH_Super.openBookingModal()"><i class="fas fa-plus"></i> Yangi Qabul</button>
-                <button class="btn-super btn-super-outline" onclick="window.FMH_Super.exportBedsToExcel()"><i class="fas fa-file-excel"></i> Excelga Yuklash</button>
-                <a href="building_management.html" class="btn-super btn-super-primary" style="background: linear-gradient(135deg, #0284c7, #0ea5e9);"><i class="fas fa-drafting-compass"></i> Alohida Bino CAD Portaliga O'tish &rarr;</a>
-              </div>
-            </div>
-            <!-- Building & Floor Filter Bar -->
-            <div class="super-filter-bar" id="facility-floor-filters" style="display: flex; flex-wrap: wrap; gap: 6px;">
-              <button class="super-filter-btn active" onclick="window.FMH_Super.switchFacilityFloor('all', this)"><i class="fas fa-th-large"></i> Barchasi (24 O'rin)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b1', this)"><i class="fas fa-hospital"></i> 1-Bino (14 O'rin)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b1-f1', this)">1-Bino: 1-Etaj (4)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b1-f2', this)">1-Bino: 2-Etaj (10)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b2', this)"><i class="fas fa-hotel"></i> 2-Bino (10 O'rin)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b2-f1', this)">2-Bino: 1-Etaj (5)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.switchFacilityFloor('b2-f2', this)">2-Bino: 2-Etaj (5)</button>
-            </div>
-
-            <div class="charming-beds-grid" id="facility-beds-grid">
-              <!-- Dynamically populated via JS -->
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             3. ACCOUNTING, BILLING & POS CASHIER
-             ===================================================================== -->
-        <section id="dept-accounting" class="super-dept-section">
-          <div class="kpi-grid-4">
-            <div class="kpi-card">
-              <div class="kpi-card-top"><span class="kpi-label">Jami Kirim</span><i class="fas fa-arrow-down" style="color: var(--success);"></i></div>
-              <div class="kpi-val" id="acct-kpi-kirim" style="color: var(--success); font-size: 1.4rem;">0 so'm</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-card-top"><span class="kpi-label">Jami Chiqim</span><i class="fas fa-arrow-up" style="color: var(--danger);"></i></div>
-              <div class="kpi-val" id="acct-kpi-chiqim" style="color: var(--danger); font-size: 1.4rem;">0 so'm</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-card-top"><span class="kpi-label">Kassa Qoldig'i</span><i class="fas fa-vault" style="color: var(--primary);"></i></div>
-              <div class="kpi-val" id="acct-kpi-balance" style="color: var(--primary); font-size: 1.4rem;">0 so'm</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-card-top"><span class="kpi-label">Kutilayotgan Qoldiq</span><i class="fas fa-clock" style="color: var(--warning);"></i></div>
-              <div class="kpi-val" id="acct-kpi-pending" style="color: var(--warning); font-size: 1.4rem;">0 so'm</div>
-            </div>
-          </div>
-
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-cash-register" style="color: var(--success);"></i> Kassa & Tranzaksiyalar Jurnali</div>
-              <div style="display: flex; gap: 8px;">
-                <button class="btn-super btn-super-success" onclick="window.FMH_Super.openPaymentModal()"><i class="fas fa-plus"></i> Yangi To'lov Qabul Qilish</button>
-                <a href="accounting.html" class="btn-super btn-super-primary" style="background: linear-gradient(135deg, #059669, #10b981);"><i class="fas fa-wallet"></i> Alohida Buxgalteriya Portaliga O'tish &rarr;</a>
-              </div>
-            </div>
-
-            <!-- Filter tabs -->
-            <div class="super-filter-bar" id="accounting-type-filters">
-              <button class="super-filter-btn active" onclick="window.FMH_Super.filterTransactions('all', this)">Barchasi</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterTransactions('kirim', this)">Kirim (+)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterTransactions('chiqim', this)">Chiqim (-)</button>
-            </div>
-
-            <div class="super-table-wrapper">
-              <table class="super-table">
+          </form>
+
+          <div class="cmd-subblock">
+            <h3 class="cmd-subblock-title">Qo'shimcha Xizmatlar va Muolajalar</h3>
+            <div class="fmh-table-wrap">
+              <table class="fmh-table">
                 <thead>
                   <tr>
-                    <th>Tranzaksiya ID</th>
-                    <th>Sana & Vaqt</th>
-                    <th>Turi</th>
+                    <th>Xizmat nomi</th>
                     <th>Kategoriya</th>
-                    <th>Bemor / Kontragent</th>
-                    <th>Summa</th>
-                    <th>To'lov Usuli</th>
-                    <th>Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="accounting-transactions-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Inpatient Billing Calculator Table -->
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-calculator" style="color: var(--primary);"></i> Statsionar Bemorlar Billing Hisob-Kitobi (Avtomat Kalkulyator)</div>
-              <span class="pill-status pill-available">24 Karavot Jonli Balansi</span>
-            </div>
-            <div class="super-table-wrapper">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Palata / Karavot</th>
-                    <th>Bemor F.I.Sh.</th>
-                    <th>Klinik Kod</th>
-                    <th>Tarif / Dastur</th>
-                    <th>Kunlik Narx</th>
-                    <th>Muddat</th>
-                    <th>Jami Hisob</th>
-                    <th>To'langan</th>
-                    <th>Qoldiq Qarz</th>
-                    <th>Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="accounting-inpatient-billing-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             4. PHARMACOLOGY & 206 DRUGS
-             ===================================================================== -->
-        <section id="dept-pharmacy" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-pills" style="color: var(--purple);"></i> Farmakologik Dorilar Katalogi (294 Dori / 88 Klinika Formulari)</div>
-              <div style="font-size: 0.8rem; color: var(--text-muted);">15 ta Klinik Toifa • Retsept Dvigateli</div>
-            </div>
-
-            <!-- Category Filter Bar -->
-            <div class="super-filter-bar" id="pharmacy-category-filters">
-              <button class="super-filter-btn active" onclick="window.FMH_Super.filterPharmacyCategory('all', this)">Barchasi (294)</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterPharmacyCategory('Narkologik & Detoks', this)">Narkologiya & Detoks</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterPharmacyCategory('Gepatoprotektorlar', this)">Gepatoprotektorlar</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterPharmacyCategory('Sedativ & Nooproplar', this)">Sedativ & Nooproplar</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterPharmacyCategory('Infuzion eritmalar', this)">Infuzion Eritmalar</button>
-              <button class="super-filter-btn" onclick="window.FMH_Super.filterPharmacyCategory('Vitaminlar & Minerallar', this)">Vitaminlar</button>
-            </div>
-
-            <!-- Pharmacy Fast Search Bar -->
-            <div style="position: relative; margin-bottom: 14px; display: flex; align-items: center;">
-              <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-              <input type="text" id="pharmacy-search-input" placeholder="Dori nomi, MNN, raqami yoki ta'siri (Lotin yoki Кирилл: masalan: mexidol, димедрол, 18, диазепам)..."
-                style="width: 100%; padding: 8px 130px 8px 36px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-primary); font-size: 0.88rem; outline: none;"
-                oninput="window.FMH_Super.onPharmacySearch(this.value)">
-              <button type="button" id="pharmacy-search-clear" style="position: absolute; right: 100px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(148, 163, 184, 0.25); color: #64748b; display: none; align-items: center; justify-content: center; font-size: 0.72rem; cursor: pointer;" onclick="window.FMH_Super.clearPharmacySearch()">
-                <i class="fas fa-times"></i>
-              </button>
-              <span id="pharmacy-search-script-badge" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(13, 148, 136, 0.12); color: #0d9488; border: 1px solid rgba(13, 148, 136, 0.25); pointer-events: none; white-space: nowrap;">
-                🔤 Lotin ⇄ Кирилл
-              </span>
-            </div>
-
-            <div id="pharmacy-drugs-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
-              <!-- Populated via JS -->
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             5. RECEPTION & INTAKE
-             ===================================================================== -->
-        <section id="dept-reception" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-user-plus" style="color: var(--primary);"></i> Bemorlarni Ro'yxatga Olish & Navbat</div>
-              <button class="btn-super btn-super-primary" onclick="window.FMH_Super.openBookingModal()"><i class="fas fa-plus"></i> Yangi Bemor Qabuli</button>
-            </div>
-            <div class="super-table-wrapper">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Klinik Kod</th>
-                    <th>Bemor F.I.Sh. / Tel</th>
-                    <th>Biriktirilgan Karavot</th>
-                    <th>Davolash Dasturi</th>
-                    <th>Mas'ul Shifokor</th>
-                    <th>Muddat</th>
-                    <th>Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="reception-queue-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             6. DOCTORS & EMR
-             ===================================================================== -->
-        <section id="dept-doctors" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-user-md" style="color: var(--doctor-cyan-light, #22d3ee);"></i> Shifokorlar Nazoratidagi Bemorlar (EMR)</div>
-              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <a href="doctor.html?action=new_consultation" class="btn-super btn-super-success" style="background: linear-gradient(135deg, #10b981, #059669); text-decoration: none;">
-                  <i class="fas fa-file-medical"></i> + Yangi Konsultatsiya & Varaqa
-                </a>
-                <a href="doctor.html" class="btn-super btn-super-primary" style="background: linear-gradient(135deg, #0284c7, #06b6d4); text-decoration: none;">
-                  <i class="fas fa-stethoscope"></i> Shifokor Posti &rarr;
-                </a>
-              </div>
-            </div>
-            <div id="doctors-patient-cards" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem;">
-              <!-- Populated via JS -->
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             7. NURSERY & VITALS POST
-             ===================================================================== -->
-        <section id="dept-nursery" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-syringe" style="color: var(--danger);"></i> Hamshiralar Posti - Hayotiy Ko'rsatkichlar (Vital Signs)</div>
-              <button class="btn-super btn-super-danger" onclick="window.FMH_Super.openVitalsModal()"><i class="fas fa-heartbeat"></i> Ko'rsatkich Qayd Etish</button>
-            </div>
-            <div class="super-table-wrapper">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Palata / Karavot</th>
-                    <th>Bemor F.I.Sh.</th>
-                    <th>Qon Bosimi (BP)</th>
-                    <th>Puls</th>
-                    <th>Harorat</th>
-                    <th>SpO2</th>
-                    <th>Holati</th>
-                    <th>So'nggi O'lchov</th>
-                    <th>Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="nursery-vitals-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             8. DIETARY & KITCHEN
-             ===================================================================== -->
-        <section id="dept-kitchen" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-utensils" style="color: var(--warning);"></i> Klinik Parhez va Bemorlar Taomnomasi</div>
-              <span class="pill-status pill-occupied">Bugun: 3 Mahal Issiq Ovqat</span>
-            </div>
-            <div class="super-table-wrapper">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Palata / Karavot</th>
-                    <th>Bemor F.I.Sh.</th>
-                    <th>Parhez Turi</th>
-                    <th>Ertalabki Nonushta (08:30)</th>
-                    <th>Tushlik (13:00)</th>
-                    <th>Kechki Ovqat (18:30)</th>
-                    <th>Holati</th>
-                  </tr>
-                </thead>
-                <tbody id="kitchen-dietary-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             9. HR, SHIFTS & ROSTER
-             ===================================================================== -->
-        <section id="dept-hr" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-user-clock" style="color: var(--primary);"></i> 24/7 Shifokorlar va Hamshiralar Navbatchilik Jadvali</div>
-              <a href="hr.html" class="btn-super btn-super-primary"><i class="fas fa-users-cog"></i> HR Portali & Maoshlar &rarr;</a>
-            </div>
-            <div id="hr-staff-cards" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
-              <!-- Populated via JS -->
-            </div>
-          </div>
-        </section>
-
-        <!-- =====================================================================
-             10. PATIENT CRM & CLINICAL ARCHIVE
-             ===================================================================== -->
-        <section id="dept-crm" class="super-dept-section">
-          <div class="super-card">
-            <div class="super-card-header">
-              <div class="super-card-title"><i class="fas fa-address-book" style="color: var(--purple);"></i> Bemorlar CRM & Kasallik Tarixi Arxivi</div>
-              <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="text" id="crm-search-input" class="super-input" placeholder="Bemor ismi, kodi yoki telefoni..." style="max-width: 260px;" oninput="window.FMH_Super.searchCRM(this.value)">
-                <a href="crm.html" class="btn-super btn-super-primary" style="background: linear-gradient(135deg, #be123c, #f43f5e); text-decoration: none;">
-                  <i class="fas fa-external-link-alt"></i> CRM Portaliga O'tish &rarr;
-                </a>
-              </div>
-            </div>
-            <div class="super-table-wrapper">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Klinik Kod</th>
-                    <th>Bemor F.I.Sh.</th>
-                    <th>Telefon</th>
-                    <th>Tashxis / Xizmat</th>
-                    <th>Shifokor</th>
-                    <th>So'nggi Tashrif</th>
-                    <th>Holati</th>
-                    <th>Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="crm-patients-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-      </div>
-    </main>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 1: UNIVERSAL PATIENT INTAKE & BED BOOKING MODAL
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-booking-modal">
-    <div class="super-modal-box">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title" id="modal-booking-title"><i class="fas fa-user-plus" style="color: var(--primary);"></i> Yangi Bemor Qabuli & Bron (Standart 10 kun)</h3>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-      <form id="super-booking-form" onsubmit="window.FMH_Super.handleBookingSubmit(event)">
-        <div class="super-modal-body">
-          <input type="hidden" id="modal-booking-id">
-          
-          <div class="super-form-grid">
-            <div>
-              <label class="super-form-label">Bemor F.I.Sh. *</label>
-              <input type="text" id="modal-patient-name" class="super-input" placeholder="Familiya Ism Sharif" required>
-            </div>
-            <div>
-              <label class="super-form-label">Telefon Raqami *</label>
-              <input type="tel" id="modal-patient-phone" class="super-input" placeholder="+998 90 123-45-67" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Biriktiriladigan Karavot *</label>
-              <select id="modal-bed-select" class="super-select" required></select>
-            </div>
-
-            <div>
-              <label class="super-form-label">Klinik Kod</label>
-              <input type="text" id="modal-patient-code" class="super-input" readonly style="font-family: var(--font-mono); color: var(--primary); font-weight: 700;">
-            </div>
-
-            <div class="super-form-full" style="background: var(--bg-hover); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color);">
-              <span style="font-size: 0.74rem; color: var(--text-muted); margin-right: 8px;">Kurs Davomiyligi:</span>
-              <button type="button" class="super-preset-pill active" onclick="window.FMH_Super.applyDurationPreset(10)">★ 10 kun (Standart)</button>
-              <button type="button" class="super-preset-pill" onclick="window.FMH_Super.applyDurationPreset(3)">3 kun</button>
-              <button type="button" class="super-preset-pill" onclick="window.FMH_Super.applyDurationPreset(5)">5 kun</button>
-              <button type="button" class="super-preset-pill" onclick="window.FMH_Super.applyDurationPreset(7)">7 kun</button>
-              <button type="button" class="super-preset-pill" onclick="window.FMH_Super.applyDurationPreset(14)">14 kun</button>
-              <button type="button" class="super-preset-pill" onclick="window.FMH_Super.applyDurationPreset(21)">21 kun</button>
-            </div>
-
-            <div class="super-form-full">
-              <label class="super-form-label">Xona / Karavot Band Qilish Turi & Narxi *</label>
-              <select id="modal-program-select" class="super-select">
-                <option value="Statsionar (1 karavot / 720 ming)" selected>🏥 Statsionar (1 karavot) — 720 000 so'm / kun</option>
-                <option value="Statsionar Butun Xona (1 kishi / VIP Solo 1.1 mln)">👑 Statsionar Butun Xona (1 kishi / VIP Solo) — 1 100 000 so'm / kun (2-karavot qulflanadi)</option>
-                <option value="Kunlik Statsionar (Kunduzgi o'rin 630 ming)">☀️ Kunlik Statsionar (Faqat kunduzgi o'rin) — 630 000 so'm / kun</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="super-form-label">Mas'ul Shifokor *</label>
-              <select id="modal-doctor-select" class="super-select">
-                <option value="">— Shifokor biriktirilmagan —</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="super-form-label">Kirish Sanasi *</label>
-              <input type="date" id="modal-start-date" class="super-input" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Chiqish Sanasi *</label>
-              <input type="date" id="modal-end-date" class="super-input" required>
-            </div>
-
-            <div class="super-form-full">
-              <label class="super-form-label">Qo'shimcha Tibbiy Izohlar</label>
-              <textarea id="modal-booking-notes" class="super-textarea" rows="2" placeholder="Detoks rejasi, dori allergiyalari..."></textarea>
-            </div>
-          </div>
-        </div>
-        <div class="super-modal-footer">
-          <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Bekor Qilish</button>
-          <button type="button" class="btn-super" id="btn-modal-delete-booking" style="background: var(--danger-bg); color: var(--danger-text); display: none;" onclick="window.FMH_Super.deleteCurrentBooking()"><i class="fas fa-trash"></i> O'chirish</button>
-          <button type="submit" class="btn-super btn-super-primary"><i class="fas fa-save"></i> <span id="btn-modal-submit-text">Saqlash & Biriktirish</span></button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 2: CASHIER & PAYMENT INTAKE MODAL
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-payment-modal">
-    <div class="super-modal-box">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title"><i class="fas fa-cash-register" style="color: var(--success);"></i> Kassa To'lovini Qabul Qilish</h3>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-      <form id="super-payment-form" onsubmit="window.FMH_Super.handlePaymentSubmit(event)">
-        <div class="super-modal-body">
-          <div class="super-form-grid">
-            <div>
-              <label class="super-form-label">Operatsiya Turi *</label>
-              <select id="payment-type" class="super-select">
-                <option value="kirim" selected>🟢 Kirim (Klinikaga tushum)</option>
-                <option value="chiqim">🔴 Chiqim (Xarajat / Chiqarish)</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="super-form-label">To'lov Kategoriyasi *</label>
-              <select id="payment-category" class="super-select">
-                <option value="Statsionar To'lov" selected>Statsionar To'lov (Palata & Muolaja)</option>
-                <option value="VIP Solo Xona">VIP Solo Xona To'lovi</option>
-                <option value="Dorixona Xaridi">Dorixona & Farmatsevtika</option>
-                <option value="Shifokor Konsultatsiyasi">Shifokor Konsultatsiyasi</option>
-                <option value="Oshxona & Parhez">Oshxona Xarajatlari</option>
-                <option value="Oylik Maoshlar">Xodimlar Maoshi</option>
-              </select>
-            </div>
-
-            <div class="super-form-full">
-              <label class="super-form-label">Bemor yoki Kontragent Nomi *</label>
-              <input type="text" id="payment-patient-name" class="super-input" placeholder="Bemor F.I.Sh. yoki Kompaniya nomi" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Summa (so'mda) *</label>
-              <input type="number" id="payment-amount" class="super-input" placeholder="7200000" required style="font-family: var(--font-mono); font-size: 1.1rem; color: var(--success); font-weight: 700;">
-            </div>
-
-            <div>
-              <label class="super-form-label">To'lov Usuli *</label>
-              <select id="payment-method" class="super-select">
-                <option value="UzCard / Humo" selected>UzCard / Humo (Terminal)</option>
-                <option value="Naqd Pul">Naqd Pul (Kassa)</option>
-                <option value="Click / Payme">Click / Payme (QR)</option>
-                <option value="Visa / MasterCard">Visa / MasterCard</option>
-                <option value="Bank O'tkazmasi">Bank O'tkazmasi (Hisob raqam)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="super-modal-footer">
-          <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Bekor Qilish</button>
-          <button type="submit" class="btn-super btn-super-success"><i class="fas fa-check-circle"></i> To'lovni Qabul Qilish & Kvitansiya</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 3: OFFICIAL PRINTABLE RECEIPT / INVOICE MODAL
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-receipt-modal">
-    <div class="super-modal-box" style="max-width: 620px;">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title"><i class="fas fa-receipt" style="color: var(--primary);"></i> Rasmiy Klinik Kvitansiya (Invoice)</h3>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-      <div class="super-modal-body" style="background: #f1f5f9; padding: 1.5rem;">
-        <div class="receipt-paper" id="printable-receipt-area">
-          <div class="receipt-header">
-            <div class="receipt-clinic-name">FAYZ MEDICAL HOUSE</div>
-            <div class="receipt-clinic-sub">Ixtisoslashtirilgan Narkologiya va Reabilitatsiya Klinikasi</div>
-            <div style="font-size: 0.72rem; color: #64748b;">Toshkent sh., Yunusobod tumani, Nurmakon ko'chasi, 2A • Tel: +998 90 372-03-03</div>
-          </div>
-
-          <div class="receipt-row">
-            <span><strong>Kvitansiya №:</strong> <span id="rc-id">TX-000</span></span>
-            <span><strong>Sana:</strong> <span id="rc-date">—</span></span>
-          </div>
-          <div class="receipt-row">
-            <span><strong>Bemor:</strong> <span id="rc-patient">—</span></span>
-            <span><strong>Kassa:</strong> Bosh Kassa №1</span>
-          </div>
-
-          <div class="receipt-divider"></div>
-
-          <div class="receipt-row">
-            <span>Statsionar Xizmat (10 kunlik standart kurs)</span>
-            <span style="font-weight: 700;" id="rc-service-sum">0 so'm</span>
-          </div>
-          <div class="receipt-row" style="color: #64748b; font-size: 0.76rem;">
-            <span>Parhez ovqatlanish, dori vositalari, 24/7 tibbiy nazorat</span>
-            <span>Kiritilgan</span>
-          </div>
-
-          <div class="receipt-divider"></div>
-
-          <div class="receipt-total-box">
-            <div>
-              <div style="font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 700;">Jami To'landi</div>
-              <div style="font-size: 0.78rem; color: #0284c7;" id="rc-method">—</div>
-            </div>
-            <div style="font-size: 1.35rem; font-weight: 900; color: #059669;" id="rc-amount">0 so'm</div>
-          </div>
-
-          <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: flex-end; font-size: 0.72rem; color: #64748b;">
-            <div>
-              <div>Kassir: Buxgalteriya</div>
-              <div>Holati: <strong>TO'LANDI (Muvaffaqiyatli)</strong></div>
-            </div>
-            <div style="text-align: right;">
-              <div style="border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 0.65rem;">QR-VERIFY: OK</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="super-modal-footer">
-        <button class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Yopish</button>
-        <button class="btn-super btn-super-primary" onclick="window.FMH_Super.printCurrentInvoice()"><i class="fas fa-print"></i> Kvitansiyani Chop Etish (Print)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 4: NURSERY VITALS LOG MODAL
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-vitals-modal">
-    <div class="super-modal-box">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title"><i class="fas fa-heartbeat" style="color: #fb7185;"></i> Hayotiy Ko'rsatkichlarni Qayd Qilish</h3>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-      <form id="super-vitals-form" onsubmit="window.FMH_Super.handleVitalsSubmit(event)">
-        <div class="super-modal-body">
-          <div class="super-form-grid">
-            <div class="super-form-full">
-              <label class="super-form-label">Palata & Bemor *</label>
-              <select id="vitals-bed-select" class="super-select" required></select>
-            </div>
-
-            <div>
-              <label class="super-form-label">Qon Bosimi (mm Hg) *</label>
-              <input type="text" id="vitals-bp" class="super-input" placeholder="120/80" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Puls (ur/min) *</label>
-              <input type="number" id="vitals-pulse" class="super-input" placeholder="75" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Tana Harorati (°C) *</label>
-              <input type="text" id="vitals-temp" class="super-input" placeholder="36.6" required>
-            </div>
-
-            <div>
-              <label class="super-form-label">Kislorod Saturatsiyasi (SpO2 %) *</label>
-              <input type="text" id="vitals-spo2" class="super-input" placeholder="98%" required>
-            </div>
-          </div>
-        </div>
-        <div class="super-modal-footer">
-          <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Bekor Qilish</button>
-          <button type="submit" class="btn-super btn-super-primary"><i class="fas fa-save"></i> Saqlash</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 5: ROLE SWITCHER (RBAC DEMO & MULTI-USER SIMULATION)
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-role-switcher-modal">
-    <div class="super-modal-box" style="max-width: 540px;">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title"><i class="fas fa-users-cog" style="color: var(--primary);"></i> Tizimga Kirish / Rolni Tanlash (RBAC)</h3>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-      <div class="super-modal-body">
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-          Platforma to'liq ko'p foydalanuvchili arxitekturada ishlaydi. Quyidagi rollardan birini tanlang:
-        </p>
-
-        <div id="role-switcher-cards-list">
-          <div class="role-switcher-card" onclick="window.FMH_Super.switchRole('superadmin')">
-            <div class="role-switcher-icon">👑</div>
-            <div style="flex: 1;">
-              <div style="font-weight: 700; color: #fbbf24; font-size: 0.95rem;">Superadmin (Bosh Boshqaruvchi)</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Barcha 10 ta bo'lim, narxlarni o'zgartirish, xodimlar olish/bo'shatish, xonalar ulash/uzish</div>
-            </div>
-            <span class="pill-status pill-available">Mutlaq Huquq</span>
-          </div>
-
-          <div class="role-switcher-card" onclick="window.FMH_Super.switchRole('doctor')">
-            <div class="role-switcher-icon">🩺</div>
-            <div style="flex: 1;">
-              <div style="font-weight: 700; color: var(--success); font-size: 0.95rem;">Shifokor (Doctor EMR)</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Shifokorlar xonasi, EMR, Bemorlar CRM, Retseptlar, Farmakologiya</div>
-            </div>
-            <span class="pill-status pill-occupied">Klinik</span>
-          </div>
-
-          <div class="role-switcher-card" onclick="window.FMH_Super.switchRole('nurse')">
-            <div class="role-switcher-icon">💉</div>
-            <div style="flex: 1;">
-              <div style="font-weight: 700; color: var(--danger); font-size: 0.95rem;">Hamshira (Nurse Station)</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Hamshiralar posti, Hayotiy ko'rsatkichlar (vitals), Muolajalar, Oshxona</div>
-            </div>
-            <span class="pill-status pill-occupied">Post</span>
-          </div>
-
-          <div class="role-switcher-card" onclick="window.FMH_Super.switchRole('accountant')">
-            <div class="role-switcher-icon">💳</div>
-            <div style="flex: 1;">
-              <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem;">Buxgalter / Kassir (POS)</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Buxgalteriya, Kassa jurnali, To'lovlar, Kvitansiyalar (Narxlarni ko'rish)</div>
-            </div>
-            <span class="pill-status pill-available">Moliya</span>
-          </div>
-
-          <div class="role-switcher-card" onclick="window.FMH_Super.switchRole('reception')">
-            <div class="role-switcher-icon">📋</div>
-            <div style="flex: 1;">
-              <div style="font-weight: 700; color: var(--purple); font-size: 0.95rem;">Qabulxona (Receptionist)</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Qabulxona, Bemorlarni ro'yxatga olish, Qo'ng'iroqlar, Karavot band qilish</div>
-            </div>
-            <span class="pill-status pill-purple">Qabul</span>
-          </div>
-        </div>
-      </div>
-      <div class="super-modal-footer">
-        <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Yopish</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 6: SUPERADMIN ELASTIC CONTROL CENTER (COMMAND HUB)
-       ========================================================================= -->
-  <div class="super-modal-backdrop" id="super-admin-modal">
-    <div class="super-modal-box superadmin-modal-box">
-      <div class="super-modal-header" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(6, 19, 37, 0.9));">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="font-size: 1.5rem;">👑</div>
-          <div>
-            <h3 class="super-modal-title" style="color: #fbbf24;">Superadmin Boshqaruv Markazi (Elastic Command Center)</h3>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Kodga kirmasdan narxlar, xonalar, karavotlar, xodimlar va foydalanuvchilarni elastik boshqarish</div>
-          </div>
-        </div>
-        <button class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeAllModals()">&times;</button>
-      </div>
-
-      <!-- Navigation Tabs -->
-      <div class="superadmin-tabs-nav">
-        <button type="button" class="superadmin-tab-btn active" data-admin-tab="pricing" onclick="window.FMH_Super.switchAdminTab('pricing', this)">
-          <i class="fas fa-tags"></i> <span>1. Narxlar & Tariflar</span>
-        </button>
-        <button type="button" class="superadmin-tab-btn" data-admin-tab="rooms" onclick="window.FMH_Super.switchAdminTab('rooms', this)">
-          <i class="fas fa-hotel"></i> <span>2. Xonalar & Karavotlar</span>
-        </button>
-        <button type="button" class="superadmin-tab-btn" data-admin-tab="staff" onclick="window.FMH_Super.switchAdminTab('staff', this)">
-          <i class="fas fa-user-plus"></i> <span>3. Kadrlar: Olish & Bo'shatish</span>
-        </button>
-        <button type="button" class="superadmin-tab-btn" data-admin-tab="users" onclick="window.FMH_Super.switchAdminTab('users', this)">
-          <i class="fas fa-key"></i> <span>4. Foydalanuvchilar & RBAC</span>
-        </button>
-        <button type="button" class="superadmin-tab-btn" data-admin-tab="audit" onclick="window.FMH_Super.switchAdminTab('audit', this)">
-          <i class="fas fa-clipboard-list"></i> <span>5. Audit jurnali</span>
-        </button>
-      </div>
-
-      <!-- TAB 1: ELASTIC PRICING -->
-      <div class="superadmin-tab-content active" id="admin-tab-pricing">
-        <div class="elastic-grid-2">
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-bed" style="color: #fbbf24;"></i> Statsionar va Qabul Tariflari (Kunlik / so'm)</div>
-            <form id="admin-pricing-form" onsubmit="window.FMH_Super.savePricingSettings(event)">
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div>
-                  <label class="super-form-label">Statsionar Standart (2 kishilik xonada 1 karavot) *</label>
-                  <input type="number" id="price-standard-shared" class="super-input" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="statsionar_shared">Hozirgi standart: 720 000 so'm / kun (10 kunlik kurs: 7 200 000)</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Statsionar Butun Xona (VIP Solo / 1 kishi) *</label>
-                  <input type="number" id="price-vip-solo" class="super-input" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="statsionar_full_room">Hozirgi standart: 1 100 000 so'm / kun (2-karavot to'liq yopiladi)</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Kunlik Statsionar (Kunduzgi o'rin) *</label>
-                  <input type="number" id="price-daycare" class="super-input" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="kunlik_statsionar">Hozirgi standart: 630 000 so'm / kun</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Ambulator (Kuniga 1 mahal muolaja) *</label>
-                  <input type="number" id="price-ambulator-1" class="super-input" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="ambulator_1">Hozirgi standart: 310 000 so'm / kun</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Ambulator (Kuniga 2 mahal muolaja) *</label>
-                  <input type="number" id="price-ambulator-2" class="super-input" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="ambulator_2">Hozirgi standart: 500 000 so'm / kun</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Shifokor Konsultatsiyasi (bir martalik) *</label>
-                  <input type="number" id="price-consultation" class="super-input" min="0" required>
-                  <small style="color: var(--text-muted); font-size: 0.72rem;" data-price-hint="consultation">Hozirgi standart: 250 000 so'm</small>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Navbatchilik: Tungi shifokor (1 smena) *</label>
-                  <input type="number" id="price-duty-doctor-night" class="super-input" min="0" required>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Navbatchilik: Hamshira 24 soat (1 smena) *</label>
-                  <input type="number" id="price-duty-nurse-24h" class="super-input" min="0" required>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Navbatchilik: Sanitarka 24 soat (1 smena) *</label>
-                  <input type="number" id="price-duty-sanitar-24h" class="super-input" min="0" required>
-                </div>
-
-                <button type="submit" class="btn-super btn-super-success" style="margin-top: 8px;">
-                  <i class="fas fa-save"></i> Yangi Narxlarni Barcha Bo'limlarga Saqlash
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="elastic-box">
-            <div class="elastic-box-title" style="display: flex; justify-content: space-between;">
-              <span><i class="fas fa-plus-circle" style="color: var(--primary);"></i> Qo'shimcha Muolajalar Katalogi</span>
-              <button type="button" class="btn-super btn-super-outline" style="padding: 2px 8px; font-size: 0.75rem;" onclick="window.FMH_Super.promptAddService()">+ Yangi Xizmat</button>
-            </div>
-            <div class="super-table-wrapper" style="max-height: 380px;">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Xizmat Nomi</th>
-                    <th>Toifasi</th>
                     <th>Narxi</th>
                     <th>Amal</th>
                   </tr>
                 </thead>
                 <tbody id="admin-services-table-body">
-                  <!-- Populated dynamically via JS -->
+                  <tr><td colspan="4" class="cmd-muted-cell">Yuklanmoqda...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- TAB 2: ROOMS & BEDS INFRASTRUCTURE -->
-      <div class="superadmin-tab-content" id="admin-tab-rooms">
-        <div class="elastic-grid-2">
-          <!-- Create Room & Attach Bed -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-plus-circle" style="color: var(--success);"></i> Yangi Xona / Karavot Qo'shish</div>
-            
-            <h5 style="margin: 6px 0; color: var(--primary);">A. Yangi Xona Yaratish</h5>
-            <form id="admin-add-room-form" onsubmit="window.FMH_Super.handleAddRoom(event)" style="margin-bottom: 1.25rem;">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <div>
-                  <label class="super-form-label">Qavat *</label>
-                  <select id="new-room-floor" class="super-select">
-                    <option value="1">1-Qavat</option>
-                    <option value="2">2-Qavat</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="super-form-label">Xona Raqami *</label>
-                  <input type="text" id="new-room-number" class="super-input" placeholder="13, 26, VIP..." required>
-                </div>
+        <!-- Tab 2: Users Management -->
+        <div class="cmd-tab-pane" id="admin-tab-users" role="tabpanel">
+          <form id="admin-create-user-form" class="cmd-user-create-card fmh-readonly-hidden">
+            <h3 class="cmd-subblock-title">Yangi Hisob Yaratish</h3>
+            <div class="cmd-form-grid">
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-username">Login *</label>
+                <input type="text" id="reg-username" class="fmh-input" required placeholder="dr_karimov">
               </div>
-              <div style="margin-top: 6px;">
-                <label class="super-form-label">Xona Turi *</label>
-                <select id="new-room-type" class="super-select">
-                  <option value="stationary">Statsionar Palata</option>
-                  <option value="vip">VIP Solo Palata</option>
-                  <option value="consultation">Shifokor Konsultatsiyasi</option>
-                </select>
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-fullname">F.I.Sh *</label>
+                <input type="text" id="reg-fullname" class="fmh-input" required placeholder="Karimov Rustam">
               </div>
-              <button type="submit" class="btn-super btn-super-primary" style="margin-top: 8px; width: 100%;">
-                <i class="fas fa-plus"></i> Xonani Tizimga Qo'shish
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-role">Lavozim (Rol) *</label>
+                <select id="reg-role" class="fmh-select" required></select>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-phone">Telefon</label>
+                <input type="text" id="reg-phone" class="fmh-input" placeholder="+998 90 ...">
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-staff">Xodimga bog'lash (HR)</label>
+                <select id="reg-staff" class="fmh-select"></select>
+              </div>
+              <div class="fmh-field">
+                <label class="fmh-label" for="reg-password">Parol (bo'sh = avtomatik bir martalik)</label>
+                <input type="password" id="reg-password" class="fmh-input" autocomplete="new-password">
+              </div>
+            </div>
+            <div class="cmd-form-actions">
+              <button type="submit" class="fmh-btn fmh-btn-primary">
+                <i class="fas fa-user-plus"></i> Foydalanuvchi Yaratish
               </button>
-            </form>
-
-            <h5 style="margin: 6px 0; color: #fbbf24; border-top: 1px solid var(--border-color); padding-top: 8px;">B. Xonaga Karavot Biriktirish (Attach Bed)</h5>
-            <form id="admin-attach-bed-form" onsubmit="window.FMH_Super.handleAttachBed(event)">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <div>
-                  <label class="super-form-label">Xona *</label>
-                  <select id="attach-bed-room-select" class="super-select" required></select>
-                </div>
-                <div>
-                  <label class="super-form-label">Karavot Kodi *</label>
-                  <input type="text" id="attach-bed-code" class="super-input" placeholder="BED-13A..." required>
-                </div>
-              </div>
-              <div style="margin-top: 6px;">
-                <label class="super-form-label">Kunlik Narxi (so'm)</label>
-                <input type="number" id="attach-bed-rate" class="super-input" value="720000">
-              </div>
-              <button type="submit" class="btn-super btn-super-success" style="margin-top: 8px; width: 100%;">
-                <i class="fas fa-link"></i> Karavotni Biriktirish (Attach Bed)
-              </button>
-            </form>
-          </div>
-
-          <!-- Existing Rooms and Beds list -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-list" style="color: var(--primary);"></i> Mavjud Xonalar va O'rinlar Ro'yxati</div>
-            <div class="super-table-wrapper" style="max-height: 480px;">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Qavat</th>
-                    <th>Xona</th>
-                    <th>Karavotlar</th>
-                    <th>Amal</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-rooms-table-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: STAFF MANAGEMENT (HIRE / FIRE) -->
-      <div class="superadmin-tab-content" id="admin-tab-staff">
-        <div class="elastic-grid-2">
-          <!-- Hire Staff Form -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-user-plus" style="color: var(--success);"></i> Yangi Xodimni Ishga Qabul Qilish (Hire)</div>
-            <form id="admin-hire-staff-form" onsubmit="window.FMH_Super.handleHireStaff(event)">
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <div>
-                  <label class="super-form-label">F.I.Sh (To'liq ismi) *</label>
-                  <input type="text" id="hire-staff-name" class="super-input" placeholder="Dr. Rahim Karimov..." required>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                  <div>
-                    <label class="super-form-label">Lavozimi *</label>
-                    <select id="hire-staff-role" class="super-select">
-                      <option value="doctor">Shifokor-Narkolog</option>
-                      <option value="chief_doctor">Bosh Shifokor</option>
-                      <option value="nurse">Navbatchi Hamshira</option>
-                      <option value="accountant">Buxgalter / Kassir</option>
-                      <option value="receptionist">Qabulxona Ma'muri</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="super-form-label">Mutaxassisligi *</label>
-                    <input type="text" id="hire-staff-specialty" class="super-input" placeholder="Narkolog-Psixiatr..." required>
-                  </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                  <div>
-                    <label class="super-form-label">Telefon Raqami *</label>
-                    <input type="text" id="hire-staff-phone" class="super-input" placeholder="+998 90 ..." required>
-                  </div>
-                  <div>
-                    <label class="super-form-label">Oylik Maoshi (so'm)</label>
-                    <input type="number" id="hire-staff-salary" class="super-input" min="0" step="1000" placeholder="0">
-                  </div>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Smena Turi *</label>
-                  <select id="hire-staff-shift" class="super-select">
-                    <option value="day">Kunduzgi (08:00 - 17:00)</option>
-                    <option value="night">Tungi (20:00 - 08:00)</option>
-                    <option value="24h">24/7 Sutkalik</option>
-                    <option value="rotating">Navbatma-navbat</option>
-                  </select>
-                </div>
-
-                <button type="submit" class="btn-super btn-super-success" style="margin-top: 8px;">
-                  <i class="fas fa-check-circle"></i> Xodimni Ishga Qabul Qilish (Rasmiylashtirish)
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Active Staff Roster with Fire Button -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-users" style="color: var(--primary);"></i> Faol Xodimlar va Shifokorlar Ro'yxati</div>
-            <div class="super-table-wrapper" style="max-height: 480px;">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>F.I.Sh</th>
-                    <th>Lavozim</th>
-                    <th>Mutaxassislik</th>
-                    <th>Oylik</th>
-                    <th>Amal</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-staff-table-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 4: USER ACCOUNTS & RBAC PERMISSIONS -->
-      <div class="superadmin-tab-content" id="admin-tab-users">
-        <div class="elastic-grid-2">
-          <!-- Register User Form -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-user-shield" style="color: #fbbf24;"></i> Yangi Foydalanuvchi Ro'yxatdan O'tkazish</div>
-            <form id="admin-create-user-form" onsubmit="window.FMH_Super.handleCreateUser(event)">
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <div>
-                  <label class="super-form-label">Login (Username) *</label>
-                  <input type="text" id="reg-username" class="super-input" placeholder="sanjar_doc..." required>
-                </div>
-
-                <div>
-                  <label class="super-form-label">F.I.Sh (To'liq ismi) *</label>
-                  <input type="text" id="reg-fullname" class="super-input" placeholder="Sanjar Karimov..." required>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                  <div>
-                    <label class="super-form-label">Parol (ixtiyoriy)</label>
-                    <input type="password" id="reg-password" class="super-input" placeholder="Bo'sh: bir martalik parol" minlength="8" autocomplete="new-password">
-                  </div>
-                  <div>
-                    <label class="super-form-label">Tizimdagi Roli *</label>
-                    <select id="reg-role" class="super-select" required>
-                      <option value="doctor">Shifokor (Doctor)</option>
-                      <option value="nurse">Hamshira (Nurse)</option>
-                      <option value="accountant">Buxgalter (Accountant)</option>
-                      <option value="receptionist">Qabulxona (Reception)</option>
-                      <option value="owner">Klinika egasi (Pul oqimi)</option>
-                      <option value="superadmin">Superadmin (Mutlaq huquq)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="super-form-label">Telefon Raqami</label>
-                  <input type="text" id="reg-phone" class="super-input" placeholder="+998 90 ...">
-                </div>
-
-                <div>
-                  <label class="super-form-label">Xodim bilan bog'lash (ixtiyoriy)</label>
-                  <select id="reg-staff" class="super-select">
-                    <option value="">— Bog'lanmagan —</option>
-                  </select>
-                </div>
-                <div style="font-size: 0.72rem; color: var(--text-muted);">Yangi foydalanuvchi birinchi kirishda parolini o'zgartirishi shart.</div>
-
-                <button type="submit" class="btn-super btn-super-primary" style="margin-top: 8px;">
-                  <i class="fas fa-user-plus"></i> Foydalanuvchini Saqlash
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Registered Users List -->
-          <div class="elastic-box">
-            <div class="elastic-box-title"><i class="fas fa-id-badge" style="color: var(--primary);"></i> Ro'yxatdan O'tgan Foydalanuvchilar</div>
-            <div class="super-table-wrapper" style="max-height: 480px;">
-              <table class="super-table">
-                <thead>
-                  <tr>
-                    <th>Login</th>
-                    <th>Ism</th>
-                    <th>Rol</th>
-                    <th>Holat</th>
-                    <th>Amal</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-users-table-body">
-                  <!-- Populated via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 5: AUDIT LOG VIEWER (read-only) -->
-      <div class="superadmin-tab-content" id="admin-tab-audit">
-        <div class="elastic-box">
-          <div class="elastic-box-title"><i class="fas fa-clipboard-list" style="color: var(--primary);"></i> Audit jurnali: kim, qachon, nimani o'zgartirdi</div>
-          <form id="admin-audit-filter-form" class="audit-filter-grid" onsubmit="window.FMH_Super.searchAudit(event)">
-            <div>
-              <label class="super-form-label" for="audit-from">Sanadan</label>
-              <input type="date" id="audit-from" class="super-input">
-            </div>
-            <div>
-              <label class="super-form-label" for="audit-to">Sanagacha</label>
-              <input type="date" id="audit-to" class="super-input">
-            </div>
-            <div>
-              <label class="super-form-label" for="audit-user">Foydalanuvchi (login)</label>
-              <input type="text" id="audit-user" class="super-input" placeholder="masalan: superadmin" maxlength="64">
-            </div>
-            <div>
-              <label class="super-form-label" for="audit-entity">Bo'lim (jadval)</label>
-              <select id="audit-entity" class="super-select"><option value="">Barchasi</option></select>
-            </div>
-            <div>
-              <label class="super-form-label" for="audit-action">Amal</label>
-              <select id="audit-action" class="super-select"><option value="">Barchasi</option></select>
-            </div>
-            <div>
-              <label class="super-form-label" for="audit-q">Qidiruv (ID, IP, matn)</label>
-              <input type="text" id="audit-q" class="super-input" maxlength="100" placeholder="PAT-..., USR-...">
-            </div>
-            <div class="audit-filter-actions">
-              <button type="submit" class="btn-super btn-super-primary"><i class="fas fa-search"></i> Qidirish</button>
-              <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.resetAuditFilters()">Tozalash</button>
             </div>
           </form>
-          <div class="super-table-wrapper" style="max-height: 440px; margin-top: 12px;">
-            <table class="super-table">
+
+          <div class="fmh-table-wrap">
+            <table class="fmh-table">
               <thead>
                 <tr>
-                  <th>Vaqt</th>
-                  <th>Foydalanuvchi</th>
-                  <th>Amal</th>
-                  <th>Bo'lim</th>
-                  <th>ID</th>
-                  <th>Qisqacha</th>
+                  <th>Login</th>
+                  <th>F.I.Sh / Xodim</th>
+                  <th>Rol</th>
+                  <th>Holat</th>
+                  <th>Amallar</th>
                 </tr>
               </thead>
-              <tbody id="admin-audit-table-body">
-                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Yuklanmoqda...</td></tr>
+              <tbody id="admin-users-table-body">
+                <tr><td colspan="5" class="cmd-muted-cell">Yuklanmoqda...</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="audit-pager">
-            <button type="button" class="btn-super btn-super-outline" id="audit-prev" onclick="window.FMH_Super.pageAudit(-1)">&laquo; Oldingi</button>
-            <span id="audit-page-info" aria-live="polite">—</span>
-            <button type="button" class="btn-super btn-super-outline" id="audit-next" onclick="window.FMH_Super.pageAudit(1)">Keyingi &raquo;</button>
-            <label class="super-form-label" for="audit-limit" style="margin: 0 0 0 auto;">Sahifada</label>
-            <select id="audit-limit" class="super-select" style="width: auto;" onchange="window.FMH_Super.searchAudit()">
-              <option value="50">50</option>
-              <option value="100">100</option>
-              <option value="200">200</option>
-            </select>
+        </div>
+
+        <!-- Tab 3: Audit Trail -->
+        <div class="cmd-tab-pane" id="admin-tab-audit" role="tabpanel">
+          <form id="admin-audit-filter-form" class="cmd-audit-filters">
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-from">Dan</label>
+              <input type="date" id="audit-from" class="fmh-input">
+            </div>
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-to">Gacha</label>
+              <input type="date" id="audit-to" class="fmh-input">
+            </div>
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-user">Foydalanuvchi</label>
+              <input type="text" id="audit-user" class="fmh-input" placeholder="login...">
+            </div>
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-entity">Bo'lim</label>
+              <select id="audit-entity" class="fmh-select"><option value="">Barchasi</option></select>
+            </div>
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-action">Amal</label>
+              <select id="audit-action" class="fmh-select"><option value="">Barchasi</option></select>
+            </div>
+            <div class="fmh-field">
+              <label class="fmh-label" for="audit-q">Qidiruv</label>
+              <input type="text" id="audit-q" class="fmh-input" placeholder="ID yoki matn...">
+            </div>
+            <div class="cmd-audit-btns">
+              <button type="submit" class="fmh-btn fmh-btn-primary"><i class="fas fa-search"></i> Qidirish</button>
+              <button type="button" class="fmh-btn" id="btn-audit-reset">Tozalash</button>
+            </div>
+          </form>
+
+          <div class="fmh-table-wrap">
+            <table class="fmh-table">
+              <thead>
+                <tr>
+                  <th>Vaqt</th>
+                  <th>Xodim / IP</th>
+                  <th>Amal</th>
+                  <th>Obyekt</th>
+                  <th>ID</th>
+                  <th>Tavsif</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-table-body">
+                <tr><td colspan="6" class="cmd-muted-cell">Jurnal ochilganda yuklanadi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="cmd-pager">
+            <span id="audit-page-info" class="cmd-muted tabular-nums">0 / 0</span>
+            <div class="cmd-pager-btns">
+              <button type="button" class="fmh-btn fmh-btn-sm" id="audit-prev" disabled><i class="fas fa-chevron-left"></i> Oldingi</button>
+              <button type="button" class="fmh-btn fmh-btn-sm" id="audit-next" disabled>Keyingi <i class="fas fa-chevron-right"></i></button>
+            </div>
           </div>
         </div>
       </div>
+    </section>
+  </main>
 
-      <div class="super-modal-footer">
-        <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeAllModals()">Yopish</button>
+  <!-- Accessible Modal: Add Additional Service (replaces native browser prompt() calls) -->
+  <div class="cmd-modal-backdrop" id="modal-add-service" role="dialog" aria-modal="true" aria-labelledby="add-svc-title" hidden>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <h3 id="add-svc-title">Yangi Qo'shimcha Xizmat</h3>
+        <button type="button" class="fmh-user-action-btn" data-close-modal="modal-add-service" aria-label="Yopish"><i class="fas fa-times"></i></button>
       </div>
-    </div>
-  </div>
-
-  <!-- Edit one user account (opened from the admin centre's users tab) -->
-  <div class="super-modal-backdrop" id="super-user-edit-modal" role="dialog" aria-modal="true" aria-labelledby="user-edit-title">
-    <div class="super-modal-box" style="max-width: 520px;">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title" id="user-edit-title">Foydalanuvchini tahrirlash</h3>
-        <button type="button" class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeUserModal('super-user-edit-modal')" aria-label="Yopish">&times;</button>
-      </div>
-      <form id="user-edit-form" onsubmit="window.FMH_Super.handleUserEditSubmit(event)">
-        <div class="super-modal-body" style="display: flex; flex-direction: column; gap: 10px;">
-          <input type="hidden" id="user-edit-id">
-          <div>
-            <label class="super-form-label">Login</label>
-            <div id="user-edit-username" style="font-family: var(--font-mono); color: var(--primary); font-weight: 700;"></div>
-          </div>
-          <div>
-            <label class="super-form-label" for="user-edit-fullname">F.I.Sh *</label>
-            <input type="text" id="user-edit-fullname" class="super-input" maxlength="120" required>
-          </div>
-          <div>
-            <label class="super-form-label" for="user-edit-phone">Telefon</label>
-            <input type="text" id="user-edit-phone" class="super-input" maxlength="40">
-          </div>
-          <div>
-            <label class="super-form-label" for="user-edit-role">Rol</label>
-            <select id="user-edit-role" class="super-select"></select>
-          </div>
-          <div>
-            <label class="super-form-label" for="user-edit-staff">Xodim bilan bog'lash</label>
-            <select id="user-edit-staff" class="super-select"><option value="">— Bog'lanmagan —</option></select>
-          </div>
-          <div>
-            <label class="super-form-label" for="user-edit-active">Holat</label>
-            <select id="user-edit-active" class="super-select">
-              <option value="1">Faol</option>
-              <option value="0">Bloklangan (kira olmaydi)</option>
-            </select>
-          </div>
-          <div id="user-edit-protected-note" style="display: none; font-size: 0.75rem; color: var(--warning);">
-            <i class="fas fa-shield-alt"></i> Himoyalangan hisob: rol va holatni o'zgartirib bo'lmaydi.
-          </div>
+      <form id="form-add-service" class="cmd-modal-body">
+        <div class="fmh-field">
+          <label class="fmh-label" for="svc-name">Xizmat nomi *</label>
+          <input type="text" id="svc-name" class="fmh-input" required placeholder="EKG tekshiruvi, Psixoterapiya...">
         </div>
-        <div class="super-modal-footer">
-          <button type="button" class="btn-super btn-super-outline" onclick="window.FMH_Super.closeUserModal('super-user-edit-modal')">Bekor qilish</button>
-          <button type="submit" class="btn-super btn-super-primary"><i class="fas fa-save"></i> Saqlash</button>
+        <div class="fmh-field">
+          <label class="fmh-label" for="svc-category">Kategoriya</label>
+          <select id="svc-category" class="fmh-select">
+            <option value="Muolaja">Muolaja</option>
+            <option value="Diagnostika">Diagnostika</option>
+            <option value="Laboratoriya">Laboratoriya</option>
+            <option value="Konsultatsiya">Konsultatsiya</option>
+          </select>
+        </div>
+        <div class="fmh-field">
+          <label class="fmh-label" for="svc-price">Narxi (so'm) *</label>
+          <input type="number" min="0" step="1000" id="svc-price" class="fmh-input tabular-nums" required placeholder="150000">
+        </div>
+        <div class="cmd-modal-foot">
+          <button type="button" class="fmh-btn" data-close-modal="modal-add-service">Bekor qilish</button>
+          <button type="submit" class="fmh-btn fmh-btn-primary">Saqlash</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- One-time password, shown once after a reset or a create without password -->
-  <div class="super-modal-backdrop" id="super-user-password-modal" role="dialog" aria-modal="true" aria-labelledby="user-pw-title">
-    <div class="super-modal-box" style="max-width: 460px;">
-      <div class="super-modal-header">
-        <h3 class="super-modal-title" id="user-pw-title">Bir martalik parol</h3>
-        <button type="button" class="btn-super btn-super-outline" style="padding: 4px 8px;" onclick="window.FMH_Super.closeUserModal('super-user-password-modal')" aria-label="Yopish">&times;</button>
+  <!-- Accessible Modal: Edit User -->
+  <div class="cmd-modal-backdrop" id="super-user-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" hidden>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <h3 id="edit-user-title">Foydalanuvchini Tahrirlash: <span id="user-edit-username" class="font-mono"></span></h3>
+        <button type="button" class="fmh-user-action-btn" data-close-modal="super-user-edit-modal" aria-label="Yopish"><i class="fas fa-times"></i></button>
       </div>
-      <div class="super-modal-body" style="display: flex; flex-direction: column; gap: 10px;">
-        <div>Login: <strong id="user-pw-username" style="font-family: var(--font-mono);"></strong></div>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="user-pw-value" class="super-input" readonly style="font-family: var(--font-mono); font-size: 1rem;">
-          <button type="button" class="btn-super btn-super-primary" onclick="window.FMH_Super.copyOneTimePassword()"><i class="fas fa-copy"></i> Nusxa</button>
+      <form id="form-user-edit" class="cmd-modal-body">
+        <input type="hidden" id="user-edit-id">
+        <p id="user-edit-protected-note" class="fmh-badge fmh-badge-warning" hidden>Himoyalangan hisob — rol va faollik o'zgartirilmaydi.</p>
+        <div class="fmh-field">
+          <label class="fmh-label" for="user-edit-fullname">F.I.Sh *</label>
+          <input type="text" id="user-edit-fullname" class="fmh-input" required>
         </div>
-        <div style="font-size: 0.78rem; color: var(--warning);">
-          <i class="fas fa-exclamation-triangle"></i> Bu parol faqat hozir ko'rsatiladi va hech qayerda saqlanmaydi. Xodimga bering: u birinchi kirishda parolini o'zgartiradi.
+        <div class="fmh-field">
+          <label class="fmh-label" for="user-edit-phone">Telefon</label>
+          <input type="text" id="user-edit-phone" class="fmh-input">
         </div>
+        <div class="fmh-field">
+          <label class="fmh-label" for="user-edit-role">Rol</label>
+          <select id="user-edit-role" class="fmh-select"></select>
+        </div>
+        <div class="fmh-field">
+          <label class="fmh-label" for="user-edit-staff">HR Xodimga bog'lash</label>
+          <select id="user-edit-staff" class="fmh-select"></select>
+        </div>
+        <div class="fmh-field">
+          <label class="fmh-label" for="user-edit-active">Hisob holati</label>
+          <select id="user-edit-active" class="fmh-select">
+            <option value="1">Faol</option>
+            <option value="0">Bloklangan</option>
+          </select>
+        </div>
+        <div class="cmd-modal-foot">
+          <button type="button" class="fmh-btn" data-close-modal="super-user-edit-modal">Bekor qilish</button>
+          <button type="submit" class="fmh-btn fmh-btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Accessible Modal: One-Time Password Display -->
+  <div class="cmd-modal-backdrop" id="super-user-password-modal" role="dialog" aria-modal="true" aria-labelledby="otp-title" hidden>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <h3 id="otp-title">Bir Martalik Parol</h3>
+        <button type="button" class="fmh-user-action-btn" data-close-modal="super-user-password-modal" aria-label="Yopish"><i class="fas fa-times"></i></button>
       </div>
-      <div class="super-modal-footer">
-        <button type="button" class="btn-super btn-super-primary" onclick="window.FMH_Super.closeUserModal('super-user-password-modal')">Yopdim</button>
+      <div class="cmd-modal-body">
+        <p class="cmd-muted">Login: <strong id="user-pw-username" class="font-mono"></strong>. Ushbu parol faqat bir marta ko'rsatiladi; xodim kirgach almashtirishi shart.</p>
+        <div class="cmd-otp-row">
+          <input type="text" id="user-pw-value" class="fmh-input font-mono" readonly aria-label="Bir martalik parol">
+          <button type="button" class="fmh-btn fmh-btn-primary" id="btn-copy-otp"><i class="fas fa-copy"></i> Nusxalash</button>
+        </div>
+        <div class="cmd-modal-foot">
+          <button type="button" class="fmh-btn" data-close-modal="super-user-password-modal">Yopish</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Scripts -->
-  <script src="js/chart.min.js"></script>
-  <script src="js/xlsx.full.min.js"></script>
-  <script src="js/unified_print_engine.js?v=6.1"></script>
-  <script src="js/med_search_engine.js?v=4.0"></script>
-  <script src="js/superpage.js?v=8.8"></script>
-  <div id="print-area"></div>
+  <script src="js/fmh_dialogs.js?v=10.0"></script>
+  <script src="js/fmh_pricing.js?v=10.0"></script>
+  <script src="js/superpage.js?v=10.0"></script>
 </body>
 </html>

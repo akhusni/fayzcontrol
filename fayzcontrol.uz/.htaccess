@@ -2,8 +2,8 @@
 
 DirectoryIndex gateway.php index.php
 
-# --- Never serve source, credentials, data or documentation ----------------
-<FilesMatch "\.(py|pyc|sql|json|md|txt|log|bat|ps1|example|cron|sh)$">
+# --- Never serve source, credentials, spreadsheets, data or documentation --
+<FilesMatch "\.(py|pyc|sql|json|md|txt|log|bat|ps1|example|cron|sh|xlsx|xls|csv|bak|zip)$">
   Require all denied
 </FilesMatch>
 
@@ -12,7 +12,7 @@ DirectoryIndex gateway.php index.php
 </FilesMatch>
 
 <IfModule mod_alias.c>
-  RedirectMatch 403 ^/(data|tests|assets/private)/
+  RedirectMatch 403 ^/(data|tests|scripts|docs|assets/private)/
 </IfModule>
 
 <Files "robots.txt">
