@@ -2098,16 +2098,19 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                             vitals_by_pid[_vd['patient_id']] = _vd
 
                     # 5b. Fallback vitals from doctor daily notes for outpatient visits
-                    cur.execute(f"""
-                        SELECT dn.patient_id, dn.vital_bp_systolic, dn.vital_bp_diastolic, dn.vital_pulse, dn.vital_temp, dn.vital_spo2, dn.note_date AS log_date, dn.dynamics_notes AS nurse_notes
-                        FROM doctor_daily_notes dn
-                        WHERE dn.patient_id IN ({_marks}) AND (dn.vital_bp_systolic IS NOT NULL OR dn.vital_pulse IS NOT NULL OR dn.vital_spo2 IS NOT NULL)
-                        ORDER BY dn.note_date DESC, dn.id DESC
-                    """, tuple(p_ids))
-                    for _v in cur.fetchall():
-                        _vd = dict(_v)
-                        if _vd['patient_id'] not in vitals_by_pid:
-                            vitals_by_pid[_vd['patient_id']] = _vd
+                    try:
+                        cur.execute(f"""
+                            SELECT dn.patient_id, dn.vital_bp_systolic, dn.vital_bp_diastolic, dn.vital_pulse, dn.vital_temp, dn.vital_spo2, dn.note_date AS log_date, dn.dynamics_notes AS nurse_notes
+                            FROM doctor_daily_notes dn
+                            WHERE dn.patient_id IN ({_marks}) AND (dn.vital_bp_systolic IS NOT NULL OR dn.vital_pulse IS NOT NULL OR dn.vital_spo2 IS NOT NULL)
+                            ORDER BY dn.note_date DESC, dn.id DESC
+                        """, tuple(p_ids))
+                        for _v in cur.fetchall():
+                            _vd = dict(_v)
+                            if _vd['patient_id'] not in vitals_by_pid:
+                                vitals_by_pid[_vd['patient_id']] = _vd
+                    except Exception:
+                        pass
 
                 for pt in patients:
                     pid = pt['id']

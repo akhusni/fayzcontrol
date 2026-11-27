@@ -813,6 +813,31 @@ def ensure_ward_round_schema(conn):
         return
     try:
         cur = conn.cursor()
+        # Ensure doctor_daily_notes has the 5 hemodynamic vital columns on older databases
+        cur.execute("""
+            SELECT COLUMN_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctor_daily_notes'
+        """)
+        existing_cols = {
+            (r['COLUMN_NAME'] if isinstance(r, dict) or hasattr(r, 'keys') else r[0]).lower()
+            for r in (cur.fetchall() or [])
+        }
+        vital_col_defs = (
+            ('vital_bp_systolic', 'INT NULL'),
+            ('vital_bp_diastolic', 'INT NULL'),
+            ('vital_pulse', 'INT NULL'),
+            ('vital_temp', 'DECIMAL(4,1) NULL'),
+            ('vital_spo2', 'INT NULL'),
+        )
+        added_cols = []
+        for col_name, col_ddl in vital_col_defs:
+            if col_name not in existing_cols:
+                cur.execute(f"ALTER TABLE doctor_daily_notes ADD COLUMN {col_name} {col_ddl}")
+                added_cols.append(col_name)
+        if added_cols:
+            conn.commit()
+            print(f"[✓] Added missing vital columns to doctor_daily_notes: {', '.join(added_cols)}")
+
         cur.execute("""
             SELECT COUNT(*) AS n FROM information_schema.STATISTICS
             WHERE TABLE_SCHEMA = DATABASE()
