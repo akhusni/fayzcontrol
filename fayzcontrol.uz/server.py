@@ -1874,14 +1874,16 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                 cur.execute("SELECT COUNT(*) FROM medications_catalog WHERE is_active = 1 AND stock_quantity = 0")
                 out_stock_meds = int(cur.fetchone()[0] or 0)
 
-                # Buildings breakdown
+                # Buildings breakdown (join beds -> rooms so older v_bed_live_status views without building_number work)
                 cur.execute("""
-                    SELECT building_number,
+                    SELECT COALESCE(r.building_number, 1) AS building_number,
                            COUNT(*) AS total_beds,
-                           COALESCE(SUM(CASE WHEN status = 'occupied' THEN 1 ELSE 0 END), 0) AS occupied_beds,
-                           COALESCE(SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END), 0) AS available_beds
-                    FROM v_bed_live_status
-                    GROUP BY building_number
+                           COALESCE(SUM(CASE WHEN v.status = 'occupied' THEN 1 ELSE 0 END), 0) AS occupied_beds,
+                           COALESCE(SUM(CASE WHEN v.status = 'available' THEN 1 ELSE 0 END), 0) AS available_beds
+                    FROM v_bed_live_status v
+                    JOIN beds b ON b.id = v.bed_id
+                    JOIN rooms r ON r.id = b.room_id
+                    GROUP BY COALESCE(r.building_number, 1)
                     ORDER BY building_number
                 """ )
                 building_stats = [dict(r) for r in cur.fetchall()]
@@ -2569,7 +2571,7 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         "bank_name": "Ipak Yo'li Banki",
                         "mfo": "00444",
                         "address": CLINIC_PROFILE["address"],
-                        "phone": CLINIC_PROFILE["phones_display"],
+                        "phone": CLINIC_PROFILE["phone_display"],
                         "phones": list(CLINIC_PROFILE["phones"]),
                         "telegram": "@fayz_medical_house"
                     },
