@@ -5494,14 +5494,13 @@ class ClinicRequestHandler(http.server.SimpleHTTPRequestHandler):
                         }, ensure_ascii=False).encode('utf-8'))
                         return
 
-                # One doctor, one patient per slot. The desk's slot grid never
-                # showed booked times (it read fields the API does not send),
-                # and nothing here checked either, so two receptionists could
-                # book the same doctor at the same minute. Only a chosen time
-                # claims a slot; the 10:00 filled in above for a request that
-                # names none is a placeholder, not a booking of 10:00.
+                # One doctor, one patient per scheduled slot. Walk-in outpatient
+                # treatment courses (service_type == 'outpatient' with bill_visit)
+                # are multi-day course registrations rather than 1-to-1 consultation
+                # clock slots, so registering two ambulator patients in the same
+                # minute or during an existing consultation minute must not fail.
                 _slot_taken = None
-                if body.get('time'):
+                if body.get('time') and not (srv_type == 'outpatient' and bill_visit):
                     cur.execute("""
                         SELECT id FROM appointments
                         WHERE doctor_id = ? AND appointment_date = ? AND appointment_time = ?

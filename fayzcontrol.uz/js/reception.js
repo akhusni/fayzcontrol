@@ -2139,10 +2139,14 @@ window.FMH_Reception = (function () {
     if (startEl && !startEl.value) {
       startEl.value = todayStr();
     }
-    if (type === 'consultation') {
+    const progValStep2 = document.getElementById('intake-program-select')?.value || '';
+    if (type === 'consultation' || type === 'outpatient' || progValStep2.includes('ambulator')) {
       const doc = document.getElementById('intake-doctor-select')?.value;
       if (!doc) {
-        showToast("Konsultatsiya uchun mas'ul shifokorni tanlang", "warning");
+        const msg = type === 'consultation'
+          ? "Konsultatsiya uchun mas'ul shifokorni tanlang"
+          : "Ambulator muolaja uchun mas'ul shifokorni tanlang";
+        showToast(msg, "warning");
         document.getElementById('intake-doctor-select')?.focus();
         return false;
       }
@@ -2156,14 +2160,8 @@ window.FMH_Reception = (function () {
     const isAmbProg = progVal.includes('ambulator');
     if (type === 'inpatient' && !isAmbProg) {
       if (!State.intake.selectedBed) {
-        const avail = (State.beds || []).find(b => (b.system_bed_status || b.status) === 'available');
-        if (avail) {
-          selectBed(avail.bed_id, avail.default_daily_rate || 720000);
-          showToast(`Karavot tanlanmaganligi sababli bo'sh karavot (${avail.bed_code || avail.bed_id}) avtomatik tanlandi`, "info");
-        } else {
-          showToast("Hozirda bo'sh karavot mavjud emas, iltimos karavotni tanlang", "warning");
-          return false;
-        }
+        showToast("Iltimos, bemor uchun bo'sh palata va karavotni qo'lda tanlang", "warning");
+        return false;
       }
     }
     return true;
@@ -2568,8 +2566,9 @@ window.FMH_Reception = (function () {
       const startDate = document.getElementById('intake-start-date')?.value || todayStr();
       const birthDate = document.getElementById('intake-patient-birthdate')?.value || '';
       const gender = document.getElementById('intake-patient-gender')?.value || '';
+      const effectiveType = (type === 'inpatient' && String(program || '').includes('ambulator')) ? 'outpatient' : type;
 
-      if (type === 'inpatient') {
+      if (effectiveType === 'inpatient') {
         if (!(days >= 1)) {
           showToast("Necha kun yotishini kiriting.", 'error');
           document.getElementById('intake-days')?.focus();
@@ -2673,15 +2672,24 @@ window.FMH_Reception = (function () {
           printAdmissionSlip(slipData, json.id);
         }, 500);
 
-      } else if (type === 'outpatient') {
+      } else if (effectiveType === 'outpatient') {
+        if (!doctorId) {
+          showToast("Iltimos, ambulator muolaja uchun mas'ul shifokorni tanlang!", 'warning');
+          goToWizardStep(2);
+          document.getElementById('intake-doctor-select')?.focus();
+          return;
+        }
         const outProgram = program.includes('ambulator') ? program : 'ambulator_1';
         const fee = parseFloat(document.getElementById('intake-outpatient-fee')?.value) || listedRate(outProgram);
         const courseDays = parseInt(document.getElementById('intake-outpatient-days')?.value) || 0;
         if (!(courseDays >= 1)) {
           showToast("Ambulator kurs necha kun davom etishini kiriting.", 'error');
+          goToWizardStep(4);
           document.getElementById('intake-outpatient-days')?.focus();
           return;
         }
+        const _nowT = new Date();
+        const _hhmm = `${String(_nowT.getHours()).padStart(2, '0')}:${String(_nowT.getMinutes()).padStart(2, '0')}`;
         const aptRes = await fetch('/api/reception/appointment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2694,7 +2702,7 @@ window.FMH_Reception = (function () {
             doctor_id: doctorId,
             service_type: 'outpatient',
             date: startDate,
-            time: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }),
+            time: _hhmm,
             notes: notes || 'Ambulator muolaja (Reception)',
             // The course was never billed. The server opens one bill line:
             // days x the fee typed here (or the listed rate).
@@ -2774,6 +2782,9 @@ window.FMH_Reception = (function () {
           notes
         };
         State.lastIntakeSlipData = outSlipData;
+        document.getElementById('intake-form')?.reset();
+        State.intake.selectedBed = null;
+        goToWizardStep(1);
         showAdmissionSuccessRecommendation(outSlipData, aptData.id);
 
         await loadApiData();
@@ -2782,7 +2793,7 @@ window.FMH_Reception = (function () {
         renderAppointmentsTab();
         renderDirectoryTab();
 
-      } else if (type === 'consultation') {
+      } else if (effectiveType === 'consultation') {
         if (!doctorId) {
           showToast("Iltimos, konsultatsiya uchun mas'ul shifokorni tanlang!", 'warning');
           document.getElementById('intake-doctor-select')?.focus();

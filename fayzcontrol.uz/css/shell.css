@@ -29,6 +29,7 @@ html.fmh-nav-pending .portal-master-nav {
 
 /* ---------- 3-Zone Sticky Master Header ---------- */
 .portal-header,
+.portal-master-header,
 .top-header,
 .master-header {
   position: sticky;
@@ -43,7 +44,8 @@ html.fmh-nav-pending .portal-master-nav {
   box-shadow: var(--shadow-xs);
 }
 
-.header-inner {
+.header-inner,
+.portal-nav-wrapper {
   max-width: 1680px;
   margin: 0 auto;
   min-height: var(--header-height);
@@ -71,9 +73,12 @@ html.fmh-nav-pending .portal-master-nav {
   opacity: 0.9;
 }
 
-.brand-logo-box {
+.brand-logo-box,
+.portal-brand-logo {
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   border-radius: 10px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
@@ -86,6 +91,7 @@ html.fmh-nav-pending .portal-master-nav {
 }
 
 .brand-logo-box img,
+.portal-brand-logo img,
 .brand-logo-img {
   width: 30px;
   height: 30px;
@@ -93,13 +99,15 @@ html.fmh-nav-pending .portal-master-nav {
   display: block;
 }
 
-.brand-info {
+.brand-info,
+.portal-brand-text {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
 }
 
-.brand-title {
+.brand-title,
+.portal-brand-title {
   font-family: var(--font-heading);
   font-size: 0.96rem;
   font-weight: 800;
@@ -108,7 +116,8 @@ html.fmh-nav-pending .portal-master-nav {
   white-space: nowrap;
 }
 
-.brand-subtitle {
+.brand-subtitle,
+.portal-brand-subtitle {
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -116,10 +125,12 @@ html.fmh-nav-pending .portal-master-nav {
 }
 
 /* Zone 2: Center Department Navigation */
-.portal-master-nav-wrapper {
+.portal-master-nav-wrapper,
+.portal-center-nav-zone {
   min-width: 0;
   display: flex;
   justify-content: center;
+  align-items: center;
 }
 
 .portal-master-nav {
@@ -316,6 +327,62 @@ html.fmh-nav-pending .portal-master-nav {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.btn-header-primary,
+.btn-header-outline,
+.btn-header-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-header-primary {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-header-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #ffffff;
+}
+
+.btn-header-outline {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.btn-header-outline:hover {
+  background: var(--bg-subtle);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-header-danger {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+}
+
+.btn-header-danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
 }
 
 .fmh-quickjump-btn {
@@ -631,22 +698,27 @@ html.fmh-nav-pending .portal-master-nav {
 }
 
 @media (max-width: 1120px) {
-  .portal-master-nav-wrapper {
+  .portal-master-nav-wrapper,
+  .portal-center-nav-zone {
     display: none;
   }
   .fmh-mobile-nav-btn {
     display: inline-flex;
   }
-  .header-inner {
+  .header-inner,
+  .portal-nav-wrapper {
     grid-template-columns: auto 1fr auto;
     padding: 0 12px;
     gap: 8px;
   }
-  .brand-subtitle {
+  .brand-subtitle,
+  .portal-brand-subtitle {
     display: none;
   }
   .fmh-quickjump-btn span,
-  .fmh-quickjump-btn kbd {
+  .fmh-quickjump-btn kbd,
+  .btn-header-primary span,
+  .btn-header-danger span {
     display: none;
   }
 }
@@ -656,15 +728,18 @@ html.fmh-nav-pending .portal-master-nav {
     max-width: 84px;
   }
   .btn-unified-theme-toggle span,
-  .theme-toggle-btn span {
+  .theme-toggle-btn span,
+  .portal-brand-text {
     display: none;
   }
 }
 
 @media print {
   .portal-header,
+  .portal-master-header,
   .top-header,
   .master-header,
+  .no-print,
   #fmh-toast-container,
   .fmh-confirm-backdrop,
   .fmh-cmd-backdrop,
