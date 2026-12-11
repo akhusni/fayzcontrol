@@ -16,7 +16,14 @@ To prevent context exhaustion and hallucination, you MUST follow these rules:
 2. **How to Map and Explore Code:**
    - **If MCP `code-mapper` is active:** Use `map_symbols(file_path)` to get class/function/route outlines with exact line numbers. Use `search_code(query)` for token-bounded search.
    - **If MCP is pending reload:** Use the local CLI tool:
+     ```bash
+     # macOS / Linux
+     python3 "$HOME/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" map <file>
+     python3 "$HOME/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" search "<query>"
+     python3 "$HOME/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" slice <file> <start> <end>
+     ```
      ```powershell
+     # Windows
      python "C:/Users/Ituser/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" map <file>
      python "C:/Users/Ituser/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" search "<query>"
      python "C:/Users/Ituser/.gemini/mcp-servers/code-mapper/code_mapper_cli.py" slice <file> <start> <end>
@@ -27,8 +34,8 @@ To prevent context exhaustion and hallucination, you MUST follow these rules:
    - Identify the exact function and enclosing block using the symbol map.
    - Read the enclosing function and its callers to understand context, locks (`WRITE_LOCK`), and permissions (`permissions.API_RULES`).
    - Use `replace_file_content` for surgical block edits. Do NOT rewrite whole files.
-   - Preserve Windows CRLF line endings on existing files (do not convert to LF).
-   - Immediately verify syntax: `python -m py_compile <file>.py` or `node --check js/<file>.js`.
+   - Preserve existing file line endings (do not rewrite line endings unnecessarily; git stores LF in the index).
+   - Immediately verify syntax: `python3 -m py_compile <file>.py` (or `python -m py_compile <file>.py`) and `node --check js/<file>.js`.
 
 ---
 

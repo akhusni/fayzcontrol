@@ -18,6 +18,9 @@ fayzcontrol.uz/pymysql.broken.vendored/
 fayzcontrol.uz/data/users[ .]*
 !fayzcontrol.uz/data/users.json
 .git_fayzcontrol_uz_backup/
-.agents/
+.agents/*
+!.agents/rules/
+.venv/
+.DS_Store
 *.zip
 deploy_to_server.py

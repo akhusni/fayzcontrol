@@ -64,6 +64,10 @@ def _init_pdf_fonts():
         ('/usr/share/fonts/truetype/freefont/FreeSans.ttf', '/usr/share/fonts/truetype/freefont/FreeSansBold.ttf'),
         ('/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf', '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf'),
         ('/usr/share/fonts/truetype/roboto/hinted/Roboto-Regular.ttf', '/usr/share/fonts/truetype/roboto/hinted/Roboto-Bold.ttf'),
+        # 4. macOS system fonts
+        ('/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf'),
+        ('/Library/Fonts/Arial.ttf', '/Library/Fonts/Arial Bold.ttf'),
+        ('/System/Library/Fonts/Supplemental/Tahoma.ttf', '/System/Library/Fonts/Supplemental/Tahoma Bold.ttf'),
     ]
 
     for reg_path, bold_path in candidates:
